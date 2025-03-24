@@ -90,9 +90,7 @@ public class SituationPlot {
     @TableField(value = "end_time")
     private LocalDateTime endTime;
 
-    /**
-     * 是否删除
-     */
+
     @TableField(value = "is_deleted")
     private Boolean isDeleted;
 
@@ -106,6 +104,27 @@ public class SituationPlot {
     private String belongCounty;
     @TableField(value = "belong_town")
     private String belongTown;
+
+
+
+
+    @TableField(value = "location_address")
+    private String locationAddress;
+    @TableField(value = "location_address_distance")
+    private Double locationAddressDistance;
+    @TableField(value = "location_address_position")
+    private String locationAddressPosition;
+
+    @TableField(value = "loocation_poi")
+    private String loocationPoi;
+    @TableField(value = "location_poi_distance")
+    private Double locationPoiDistance;
+
+    @TableField(value = "location_road")
+    private String locationRoad;
+    @TableField(value = "location_road_distance")
+    private Double locationRoadDistance;
+
 
     /**
      * 位置
