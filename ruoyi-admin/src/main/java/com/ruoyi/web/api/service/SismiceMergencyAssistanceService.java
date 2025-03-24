@@ -61,9 +61,6 @@ public class SismiceMergencyAssistanceService {
     private AssessmentResultMapper assessmentResultMapper;
 
     @Resource
-    private EarthquakeListMapper earthquakeListMapper;
-
-    @Resource
     private AssessmentJueceService assessmentJueceService;
 
     // 函数计算公式
@@ -2854,9 +2851,9 @@ public class SismiceMergencyAssistanceService {
 //        String filePath = "/data/image" + fileName;
         // 查询灾情报告图片的存储方式 D:\EqProduct\209c053a-44ad-4924-95b3-086dfce0b57e\1\本地产品\灾情报告
 //        String filePath = Constants.PROMOTION_DOWNLOAD_PATH +
-////                "/EqProduct/" + params.getEvent()
-////                + "/1/本地产品/灾情报告/"
-////                + fileName;
+//                "/EqProduct/" + params.getEvent()
+//                + "/1/本地产品/灾情报告/"
+//                + fileName;
         String sourceFile = "/EqProduct/" + params.getEvent()
                 + "/1/本地产品/灾情报告/"
                 + fileName;
