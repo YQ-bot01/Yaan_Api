@@ -137,6 +137,29 @@ public class ThirdPartyApiController {
             List<String> data = eqListService.getExcelUploadEqList();
             return data;
         }
+    // 批量查询辅助决策
+    @GetMapping("/eq/output/juece")
+    public AjaxResult eqEventOutputFuZhuData(@RequestParam("eqid") String eqid,
+                                             @RequestParam("eqqueueId") String eqqueueId) {
+        EqEventDTO dto = new EqEventDTO();
+        dto.setEqid(eqid);
+        dto.setEqqueueId(eqqueueId);
+        List<AssessmentJuece> outputs = assessmentJueceService.eqEventOutputJueCeData(dto);
+
+        return AjaxResult.success(outputs);
+    }
+
+
+    @GetMapping("/eq/output/jueceLocal")
+    public AjaxResult eqEventOutputFuZhuLocalData(@RequestParam("eqid") String eqid,
+                                                  @RequestParam("eqqueueId") String eqqueueId) {
+        EqEventDTO dto = new EqEventDTO();
+        dto.setEqid(eqid);
+        dto.setEqqueueId(eqqueueId);
+        List<AssessmentJuece> outputs = assessmentJueceService.eqEventOutputJueCeData(dto);
+
+        return AjaxResult.success(outputs);
+    }
 
     /**
      * @param dto 前端查询的参数
@@ -219,29 +242,7 @@ public class ThirdPartyApiController {
 
         return AjaxResult.success(outputs);
     }
-    // 批量查询辅助决策
-    @GetMapping("/eq/output/juece")
-    public AjaxResult eqEventOutputFuZhuData(@RequestParam("eqid") String eqid,
-                                              @RequestParam("eqqueueId") String eqqueueId) {
-        EqEventDTO dto = new EqEventDTO();
-        dto.setEqid(eqid);
-        dto.setEqqueueId(eqqueueId);
-        List<AssessmentJuece> outputs = assessmentJueceService.eqEventOutputJueCeData(dto);
 
-        return AjaxResult.success(outputs);
-    }
-
-
-    @GetMapping("/eq/output/jueceLocal")
-    public AjaxResult eqEventOutputFuZhuLocalData(@RequestParam("eqid") String eqid,
-                                              @RequestParam("eqqueueId") String eqqueueId) {
-        EqEventDTO dto = new EqEventDTO();
-        dto.setEqid(eqid);
-        dto.setEqqueueId(eqqueueId);
-        List<AssessmentJuece> outputs = assessmentJueceService.eqEventOutputJueCeData(dto);
-
-        return AjaxResult.success(outputs);
-    }
 
 
     /**

@@ -57,6 +57,7 @@ public class SeismicTableTriggerService {
     @SneakyThrows
     public void tableFile(EqEventTriggerDTO params) {
         System.out.println("前端构建文本传的参数" + params);
+        String event = params.getEvent();
         String eqName = params.getEqName();
         String eqTime = params.getEqTime();
         String eqAddr = params.getEqAddr();
@@ -915,6 +916,7 @@ public class SeismicTableTriggerService {
             StringBuilder VillageNames = new StringBuilder();
             double distanceToCountyTown;
             double distanceToVillage;
+            countyTownList = yaanCountyTownMapper.selectList(null);
 
             // 遍历所有政府相关的乡镇，计算与上传经纬度的距离
             for (YaanCountyTown countyTown : countyTownList) {
@@ -1154,8 +1156,10 @@ public class SeismicTableTriggerService {
             // 输出最终结果
             System.out.println("FinalCountyTown: " + FinalCountyTown.toString());
 
+            // 查询雅安市所有乡镇（yaan_villages表）
+            List<YaanVillages> villageList2= yaanVillagesMapper.selectList(null);
             // 遍历所有村庄，计算与上传经纬度的距离
-            for (YaanVillages village : villageList) {
+            for (YaanVillages village : villageList2) {
                 Geometry geom = village.getGeom();
                 if (geom != null && geom instanceof Point) {
                     Point villagePoint = (Point) geom;

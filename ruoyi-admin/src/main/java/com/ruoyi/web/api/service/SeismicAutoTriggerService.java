@@ -92,8 +92,10 @@ public class SeismicAutoTriggerService {
 
             EqList seismic = eqListService.getById(datum.getEqid());
 
+            System.out.println("开始自动评估产出辅助决策："+seismic);
             // 生成辅助决策报告
             productionAssistanceReport(seismic);
+            System.out.println("结束自动评估产出辅助决策");
         }
 
         // 自动评估正式地震数据
@@ -203,28 +205,21 @@ public class SeismicAutoTriggerService {
      * @description: 将接入的正式地震数据的 eqqueueId值 进行补缺
      */
     public void imputation(EqEventTriggerDTO data){
-    // public CompletableFuture<Void> imputation(EqEventTriggerDTO data) {
 
-        String eqqueueId = UUID.randomUUID().toString();
+            // 获取当前的 eqqueueId
+            String currentEqqueueId = eqListService.getById(data.getEvent()).getEqqueueId();
 
-         eqListService.updateById(EqList.builder()
-                .eqid(data.getEvent())
-                .eqqueueId(eqqueueId)
-               .build());
+            // 判断当前 eqqueueId 是否为空
+            if (currentEqqueueId == null || currentEqqueueId.trim().isEmpty()) {
+                // 如果为空，则生成新的 eqqueueId
+                currentEqqueueId = UUID.randomUUID().toString();
+            }
 
-        // 1. 先把数据保存到第三方库
-        // String eqqueueId = thirdPartyCommonApi.getSeismicTriggerByPost(data);
-        // eqqueueId = JsonParser.parseJsonToEqQueueId(eqqueueId);
-        // 2. 把得到的 eqqueueid 值与为空的数据进行填补
-
-        // log.info("eqqueueId为---------------------> :{}", eqqueueId);
-
-        // eqListService.updateById(EqList.builder()
-        //        .eqid(data.getEvent())
-        //        .eqqueueId(eqqueueId)
-        //       .build());
-
-        // return CompletableFuture.completedFuture(null);
+            // 更新 eqList 的 eqqueueId
+            eqListService.updateById(EqList.builder()
+                    .eqid(data.getEvent())
+                    .eqqueueId(currentEqqueueId)
+                    .build());
     }
 
     /**
@@ -234,11 +229,14 @@ public class SeismicAutoTriggerService {
      * @param seismic 地震信息
      */
     public void productionAssistanceReport(EqList seismic){
-
+        // 获取地震发生时间
+        String occurrenceTime = String.valueOf(seismic.getOccurrenceTime());
+        // 如果包含 'T'，则替换为 ' '，否则保持不变
+        String formattedTime = occurrenceTime.replace("T", " ");
         EqEventTriggerDTO dto = new EqEventTriggerDTO();
         dto.setEvent(seismic.getEqid());
         dto.setEqName(seismic.getEarthquakeName());
-        // dto.setEqTime(String.valueOf(seismic.getOccurrenceTime()));
+        dto.setEqTime(formattedTime);
         dto.setEqAddr(seismic.getEqAddr());
         dto.setLongitude(seismic.getGeom().getCoordinate().x);
         dto.setLatitude(seismic.getGeom().getCoordinate().y);
@@ -249,8 +247,8 @@ public class SeismicAutoTriggerService {
         seismicTriggerService.handleAssessmentReportAssessment(dto);
 
         // 调用 tableFile 方法--异步获取辅助决策报告(一)
-        seismicTableTriggerService.tableFile(dto);
 
+        seismicTableTriggerService.tableFile(dto);
         // 调用 file 方法--异步获取辅助决策（二）报告结果
         sismiceMergencyAssistanceService.file(dto);
 
