@@ -1,6 +1,7 @@
 package com.ruoyi.web.controller.system;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.ruoyi.system.domain.entity.*;
 import com.ruoyi.system.service.YaanJsonService;
 import com.ruoyi.system.service.impl.DisasterReliefSuppliesServiceImpl;
@@ -19,6 +20,10 @@ import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.io.ParseException;
 import org.locationtech.jts.io.WKTReader;
 import org.springframework.web.bind.annotation.*;
+
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.stream.Collectors;
 
 import javax.annotation.Resource;
@@ -343,7 +348,8 @@ public class EmergencyResourcesController {
     // ----避难场所----
     @GetMapping("/sheltersList")
     public List<EmergencyShelters> sheltersList() {
-        return emergencySheltersService.list();
+        List<EmergencyShelters> list = emergencySheltersService.list();
+        return list;
     }
 
     //    避难场所页面--增加功能
@@ -362,10 +368,20 @@ public class EmergencyResourcesController {
     //避难场所页面--修改功能
     @PutMapping("/updateEmergencyShelters")
     public boolean updateEmergencyShelters(@RequestBody EmergencyShelters emergencyShelters) {
-        System.out.println("修改表单："+emergencyShelters);
-        return emergencySheltersService.updateById(emergencyShelters);
-    }
+        System.out.println("避难场所：" + emergencyShelters);
+        UpdateWrapper<EmergencyShelters> updateWrapper = new UpdateWrapper<>();
+        updateWrapper.eq("uuid", emergencyShelters.getUuid());
 
+        // 如果 startTime 为 null，显式设置为 null
+        if (emergencyShelters.getStartTime() == null) {
+            updateWrapper.set("start_time", null);
+        } else {
+            updateWrapper.set("start_time", emergencyShelters.getStartTime());
+        }
+
+        return emergencySheltersService.update(updateWrapper);
+
+    }
 
     //    避难场所页面--搜索功能 介绍：<名字、地址、负责人、负责人电话、数据来源>等等搜索具体的内容；<容纳人数>数量字段，仅搜索字段名且字段数据数量>0
     @PostMapping("/searchEmergencyShelters")

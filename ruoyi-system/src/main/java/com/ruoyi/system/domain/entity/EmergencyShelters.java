@@ -115,6 +115,9 @@ public class EmergencyShelters {
 //    private Date startTime;
 
     @TableField(value = "start_time")
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    @JsonDeserialize(using = CustomDateDeserializer.class) // 使用自定义反序列化器
     private LocalDateTime startTime;
 
     /**
