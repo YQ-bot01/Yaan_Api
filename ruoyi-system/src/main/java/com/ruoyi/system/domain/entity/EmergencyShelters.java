@@ -110,9 +110,6 @@ public class EmergencyShelters {
     /**
      * 投入使用时间
      */
-//    @TableField(value = "start_time")
-//    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
-//    private Date startTime;
 
     @TableField(value = "start_time")
     @JsonInclude(JsonInclude.Include.ALWAYS)
