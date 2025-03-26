@@ -545,11 +545,11 @@ public class ExcelController {
         System.out.println("filename: " + filename);
         System.out.println("eqId: " + eqId);
 
-        List<SituationPlot> plotDataList = new ArrayList<>();
-        List<String> plotProperty = new ArrayList<>();
-        List<String> sheetNames = new ArrayList<>();
-        Map<String, String> sheetIcon = new HashMap<>();
-        Map<String, List<String>> plotIds = new HashMap<>(); // 使用 Map 按 drawType 分类存储 plotId
+        List<SituationPlot> plotDataList = new ArrayList<>();//        plotDataList：存储解析后的标绘数据，每个元素是一个 SituationPlot 对象。
+        List<String> plotProperty = new ArrayList<>();//        plotProperty：存储标绘属性的字符串表示，用于后续处理。
+        List<String> sheetNames = new ArrayList<>();//        sheetNames：存储 Excel 文件中所有工作表的名称。
+        Map<String, String> sheetIcon = new HashMap<>();//        sheetIcon：存储工作表名称到图标路径的映射。
+        Map<String, List<String>> plotIds = new HashMap<>(); // 使用 Map 按 drawType 分类存储 plotId 点线面箭头
 
         // 获取映射配置
         Map<String, String> fieldMapping = new PlotConfig().getFieldMapping();
@@ -581,13 +581,12 @@ public class ExcelController {
                         break;
                     }
                 }
-
                 if (endTimeIndex == -1) {
                     throw new RuntimeException("标题行中未找到 '结束时间' 列");
                 }
 
-                // 处理标绘数据
-                int maxColumns = Math.min(endTimeIndex + 1, headerRow.getPhysicalNumberOfCells());
+                int maxColumns = Math.min(endTimeIndex + 1, headerRow.getPhysicalNumberOfCells()); //maxColumns 标绘点大表，在excel中的结束列
+                //取situatiuonplot数据，存到columnFieldMap
                 for (int col = 0; col < maxColumns; col++) {
                     Cell cell = headerRow.getCell(col);
                     String fieldName = fieldMapping.get(cell.getStringCellValue());
@@ -599,13 +598,13 @@ public class ExcelController {
                     Row row = sheet.getRow(rowIndex);
                     if (row == null) continue;
 
-                    SituationPlot plotData = new SituationPlot();
+                    SituationPlot plotData = new SituationPlot();  //1行，一个标绘
                     plotData.setPlotId(UUID.randomUUID().toString()); // 每个实例生成唯一的 plotId
 
                     boolean rowIsEmpty = true;
                     Map<String, String> additionalFields = new HashMap<>();
 
-                    // 处理前七列
+                    //situatiuonplot数据，一个标绘组成plotData
                     for (Map.Entry<Integer, String> entry : columnFieldMap.entrySet()) {
                         Cell cell = row.getCell(entry.getKey());
                         String fieldName = entry.getValue();
@@ -651,7 +650,7 @@ public class ExcelController {
                                             field.set(plotData, new BigDecimal(cellValue));
                                         } else if (fieldType.equals(LocalDateTime.class)) {
                                             try {
-                                                field.set(plotData, LocalDateTime.parse(cellValue, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+                                                field.set(plotData, LocalDateTime.parse(cellValue));
                                             } catch (DateTimeParseException e) {
                                                 System.err.println("Invalid date format for field: " + fieldName + ". Skipping.");
                                             }
@@ -668,12 +667,14 @@ public class ExcelController {
                                         e.printStackTrace();
                                     }
                                 }
-                            } catch (Exception e) {
+                            }
+                            catch (Exception e) {
                                 System.err.println("Error processing cell: " + e.getMessage());
                             }
+                            System.out.println("plotData:"+plotData);
                         }
                     }
-
+                    //属性
                     for (int col = endTimeIndex + 1; col < row.getPhysicalNumberOfCells(); col++) {
                         Cell cell = row.getCell(col);
                         String headerName = fieldMapping.get(headerRow.getCell(col).getStringCellValue());
