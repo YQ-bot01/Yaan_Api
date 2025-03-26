@@ -5,6 +5,8 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.ruoyi.common.utils.uuid.UUID;
 import com.ruoyi.system.domain.dto.EqEventDTO;
 import com.ruoyi.system.domain.dto.EqEventTriggerDTO;
+import com.ruoyi.system.domain.entity.EqList;
+import com.ruoyi.system.mapper.EqListMapper;
 import org.springframework.stereotype.Service;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.system.domain.entity.AssessmentJuece;
@@ -23,6 +25,9 @@ public class AssessmentJueceServiceImpl extends ServiceImpl<AssessmentJueceMappe
 
     @Resource
     private AssessmentJueceMapper assessmentJueceMapper;
+
+    @Resource
+    private EqListMapper eqListMapper;
     @Override
     public void saveAssessmentJuece(EqEventTriggerDTO params, String sourceFile, String fileName) {
         AssessmentJuece assessment = new AssessmentJuece();
@@ -40,8 +45,7 @@ public class AssessmentJueceServiceImpl extends ServiceImpl<AssessmentJueceMappe
     public List<AssessmentJuece> eqEventOutputJueCeData(EqEventDTO dto) {
         LambdaQueryWrapper<AssessmentJuece> wrapper = Wrappers
                 .lambdaQuery(AssessmentJuece.class)
-                .eq(AssessmentJuece::getEqid, dto.getEqid())
-                .eq(AssessmentJuece::getEqqueueId, dto.getEqqueueId()); ;
+                .eq(AssessmentJuece::getEqid, dto.getEqid());
 
         List<AssessmentJuece> outputList =assessmentJueceMapper.selectList(wrapper);
 
