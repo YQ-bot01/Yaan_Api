@@ -16,7 +16,7 @@
     uuid, "name", "describe", "type", plottype, img
   </sql>
 
-  <select id="findIconsBySheetNames" resultType="PlotIconmanagement">
+  <select id="findIconsBySheetNames" resultType="com.ruoyi.system.domain.entity.PlotIconmanagement">
     SELECT "name" AS name, img AS img
     FROM plot_iconmanagement
     WHERE "name" IN

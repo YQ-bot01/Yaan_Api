@@ -20,6 +20,20 @@ public class PlotConfig {
         fieldMapping.put("开始时间", "startTime");
         fieldMapping.put("结束时间", "endTime");
 
+        fieldMapping.put("标注所在省", "belongProvince");
+        fieldMapping.put("标注所在市", "belongCity");
+        fieldMapping.put("标注所在区县", "belongCounty");
+        fieldMapping.put("标注所在城镇", "belongTown");
+
+        fieldMapping.put("标注附近具体地址", "locationAddress");
+        fieldMapping.put("标注附近具体地址所在方向", "locationAddressPosition");
+        fieldMapping.put("标注附近具体的地址距离(米)", "locationAddressDistance");
+
+        fieldMapping.put("标注附近poi名称", "loocationPoi");
+        fieldMapping.put("标注附近poi距离(米)", "locationPoiDistance");
+        fieldMapping.put("标注附近道路", "locationRoad");
+        fieldMapping.put("标注附近道路距离(米)", "locationRoadDistance");
+
         // 属性表
         fieldMapping.put("队伍名称", "teamName");
         fieldMapping.put("省", "stationProvince");

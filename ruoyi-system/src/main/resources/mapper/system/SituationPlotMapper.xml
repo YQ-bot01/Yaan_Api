@@ -40,7 +40,18 @@
     start_time,
     end_time,
     is_deleted,
-    geom
+    geom,
+    belong_province,
+    belong_city,
+    belong_county,
+    belong_town,
+    location_address,
+    location_address_distance,
+    location_address_position,
+    loocation_poi,
+    location_poi_distance,
+    location_road,
+    location_road_distance
     ) VALUES
     <foreach collection="list" item="plotData" separator=",">
       (
@@ -56,7 +67,18 @@
       #{plotData.startTime},
       #{plotData.endTime},
       #{plotData.isDeleted},
-      #{plotData.geom}
+      #{plotData.geom},
+      #{plotData.belongProvince},
+      #{plotData.belongCity},
+      #{plotData.belongCounty},
+      #{plotData.belongTown},
+      #{plotData.locationAddress},
+      #{plotData.locationAddressDistance},
+      #{plotData.locationAddressPosition},
+      #{plotData.loocationPoi},
+      #{plotData.locationPoiDistance},
+      #{plotData.locationRoad},
+      #{plotData.locationRoadDistance}
       )
     </foreach>
   </insert>

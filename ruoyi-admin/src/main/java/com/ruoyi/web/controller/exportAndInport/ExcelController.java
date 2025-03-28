@@ -3,6 +3,9 @@ package com.ruoyi.web.controller.exportAndInport;
 import com.alibaba.excel.EasyExcel;
 import com.alibaba.excel.ExcelWriter;
 import com.alibaba.excel.write.metadata.WriteSheet;
+import com.alibaba.excel.write.metadata.style.WriteCellStyle;
+import com.alibaba.excel.write.style.HorizontalCellStyleStrategy;
+import com.alibaba.excel.write.style.column.SimpleColumnWidthStyleStrategy;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.constant.MessageConstants;
 import com.ruoyi.common.core.domain.AjaxResult;
@@ -264,8 +267,19 @@ public class ExcelController {
             response.setHeader("Content-Disposition", "attachment; filename=\"" + encodedFileName + "\"");
 
             // 使用 ByteArrayOutputStream 导出数据
+//            ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+//            ExcelWriter excelWriter = EasyExcel.write(outputStream).build();
             ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-            ExcelWriter excelWriter = EasyExcel.write(outputStream).build();
+            //表头居中
+            WriteCellStyle headWriteCellStyle = new WriteCellStyle();
+            headWriteCellStyle.setHorizontalAlignment(HorizontalAlignment.CENTER);
+            //内容居中
+            WriteCellStyle contentWriteCellStyle = new WriteCellStyle();
+            contentWriteCellStyle.setHorizontalAlignment(HorizontalAlignment.CENTER);
+            //这个样式居中策略需同时设置表头和内容的样式，要两个参数
+            HorizontalCellStyleStrategy horizontalCellStyleStrategy = new HorizontalCellStyleStrategy(headWriteCellStyle, contentWriteCellStyle);
+            ExcelWriter excelWriter = EasyExcel.write(outputStream).registerWriteHandler(new SimpleColumnWidthStyleStrategy(25)).registerWriteHandler(horizontalCellStyleStrategy).build();
+
 
             // 判断plotBTO里的excelContent是否为空
             if (plotBTO.getExcelContent() != null && !plotBTO.getExcelContent().isEmpty()) {
@@ -576,13 +590,13 @@ public class ExcelController {
                 int endTimeIndex = -1;
                 for (int col = 0; col < headerRow.getPhysicalNumberOfCells(); col++) {
                     Cell cell = headerRow.getCell(col);
-                    if (cell != null && "结束时间".equals(cell.getStringCellValue().trim())) {
+                    if (cell != null && "标注附近道路距离(米)".equals(cell.getStringCellValue().trim())) {
                         endTimeIndex = col;
                         break;
                     }
                 }
                 if (endTimeIndex == -1) {
-                    throw new RuntimeException("标题行中未找到 '结束时间' 列");
+                    throw new RuntimeException("标题行中未找到 '标注附近道路距离' 列");
                 }
 
                 int maxColumns = Math.min(endTimeIndex + 1, headerRow.getPhysicalNumberOfCells()); //maxColumns 标绘点大表，在excel中的结束列
@@ -650,7 +664,7 @@ public class ExcelController {
                                             field.set(plotData, new BigDecimal(cellValue));
                                         } else if (fieldType.equals(LocalDateTime.class)) {
                                             try {
-                                                field.set(plotData, LocalDateTime.parse(cellValue));
+                                                field.set(plotData, LocalDateTime.parse(cellValue, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
                                             } catch (DateTimeParseException e) {
                                                 System.err.println("Invalid date format for field: " + fieldName + ". Skipping.");
                                             }
