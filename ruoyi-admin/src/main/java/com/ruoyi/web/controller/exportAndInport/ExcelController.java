@@ -3,6 +3,9 @@ package com.ruoyi.web.controller.exportAndInport;
 import com.alibaba.excel.EasyExcel;
 import com.alibaba.excel.ExcelWriter;
 import com.alibaba.excel.write.metadata.WriteSheet;
+import com.alibaba.excel.write.metadata.style.WriteCellStyle;
+import com.alibaba.excel.write.style.HorizontalCellStyleStrategy;
+import com.alibaba.excel.write.style.column.SimpleColumnWidthStyleStrategy;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.constant.MessageConstants;
 import com.ruoyi.common.core.domain.AjaxResult;
@@ -264,8 +267,19 @@ public class ExcelController {
             response.setHeader("Content-Disposition", "attachment; filename=\"" + encodedFileName + "\"");
 
             // 使用 ByteArrayOutputStream 导出数据
+//            ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+//            ExcelWriter excelWriter = EasyExcel.write(outputStream).build();
             ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-            ExcelWriter excelWriter = EasyExcel.write(outputStream).build();
+            //表头居中
+            WriteCellStyle headWriteCellStyle = new WriteCellStyle();
+            headWriteCellStyle.setHorizontalAlignment(HorizontalAlignment.CENTER);
+            //内容居中
+            WriteCellStyle contentWriteCellStyle = new WriteCellStyle();
+            contentWriteCellStyle.setHorizontalAlignment(HorizontalAlignment.CENTER);
+            //这个样式居中策略需同时设置表头和内容的样式，要两个参数
+            HorizontalCellStyleStrategy horizontalCellStyleStrategy = new HorizontalCellStyleStrategy(headWriteCellStyle, contentWriteCellStyle);
+            ExcelWriter excelWriter = EasyExcel.write(outputStream).registerWriteHandler(new SimpleColumnWidthStyleStrategy(25)).registerWriteHandler(horizontalCellStyleStrategy).build();
+
 
             // 判断plotBTO里的excelContent是否为空
             if (plotBTO.getExcelContent() != null && !plotBTO.getExcelContent().isEmpty()) {
@@ -545,11 +559,11 @@ public class ExcelController {
         System.out.println("filename: " + filename);
         System.out.println("eqId: " + eqId);
 
-        List<SituationPlot> plotDataList = new ArrayList<>();
-        List<String> plotProperty = new ArrayList<>();
-        List<String> sheetNames = new ArrayList<>();
-        Map<String, String> sheetIcon = new HashMap<>();
-        Map<String, List<String>> plotIds = new HashMap<>(); // 使用 Map 按 drawType 分类存储 plotId
+        List<SituationPlot> plotDataList = new ArrayList<>();//        plotDataList：存储解析后的标绘数据，每个元素是一个 SituationPlot 对象。
+        List<String> plotProperty = new ArrayList<>();//        plotProperty：存储标绘属性的字符串表示，用于后续处理。
+        List<String> sheetNames = new ArrayList<>();//        sheetNames：存储 Excel 文件中所有工作表的名称。
+        Map<String, String> sheetIcon = new HashMap<>();//        sheetIcon：存储工作表名称到图标路径的映射。
+        Map<String, List<String>> plotIds = new HashMap<>(); // 使用 Map 按 drawType 分类存储 plotId 点线面箭头
 
         // 获取映射配置
         Map<String, String> fieldMapping = new PlotConfig().getFieldMapping();
@@ -576,18 +590,17 @@ public class ExcelController {
                 int endTimeIndex = -1;
                 for (int col = 0; col < headerRow.getPhysicalNumberOfCells(); col++) {
                     Cell cell = headerRow.getCell(col);
-                    if (cell != null && "结束时间".equals(cell.getStringCellValue().trim())) {
+                    if (cell != null && "标注附近道路距离(米)".equals(cell.getStringCellValue().trim())) {
                         endTimeIndex = col;
                         break;
                     }
                 }
-
                 if (endTimeIndex == -1) {
-                    throw new RuntimeException("标题行中未找到 '结束时间' 列");
+                    throw new RuntimeException("标题行中未找到 '标注附近道路距离' 列");
                 }
 
-                // 处理标绘数据
-                int maxColumns = Math.min(endTimeIndex + 1, headerRow.getPhysicalNumberOfCells());
+                int maxColumns = Math.min(endTimeIndex + 1, headerRow.getPhysicalNumberOfCells()); //maxColumns 标绘点大表，在excel中的结束列
+                //取situatiuonplot数据，存到columnFieldMap
                 for (int col = 0; col < maxColumns; col++) {
                     Cell cell = headerRow.getCell(col);
                     String fieldName = fieldMapping.get(cell.getStringCellValue());
@@ -599,13 +612,13 @@ public class ExcelController {
                     Row row = sheet.getRow(rowIndex);
                     if (row == null) continue;
 
-                    SituationPlot plotData = new SituationPlot();
+                    SituationPlot plotData = new SituationPlot();  //1行，一个标绘
                     plotData.setPlotId(UUID.randomUUID().toString()); // 每个实例生成唯一的 plotId
 
                     boolean rowIsEmpty = true;
                     Map<String, String> additionalFields = new HashMap<>();
 
-                    // 处理前七列
+                    //situatiuonplot数据，一个标绘组成plotData
                     for (Map.Entry<Integer, String> entry : columnFieldMap.entrySet()) {
                         Cell cell = row.getCell(entry.getKey());
                         String fieldName = entry.getValue();
@@ -668,12 +681,14 @@ public class ExcelController {
                                         e.printStackTrace();
                                     }
                                 }
-                            } catch (Exception e) {
+                            }
+                            catch (Exception e) {
                                 System.err.println("Error processing cell: " + e.getMessage());
                             }
+                            System.out.println("plotData:"+plotData);
                         }
                     }
-
+                    //属性
                     for (int col = endTimeIndex + 1; col < row.getPhysicalNumberOfCells(); col++) {
                         Cell cell = row.getCell(col);
                         String headerName = fieldMapping.get(headerRow.getCell(col).getStringCellValue());
