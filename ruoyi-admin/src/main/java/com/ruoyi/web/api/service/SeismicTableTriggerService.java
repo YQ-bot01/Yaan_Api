@@ -185,6 +185,9 @@ public class SeismicTableTriggerService {
                     CountyTownIntensity = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(distanceToCountyTown + 24)) - 0.6;
                 }
                 int CountyTownRoundedIntensity = (int) Math.round(CountyTownIntensity);
+                if (CountyTownRoundedIntensity<0){
+                    CountyTownRoundedIntensity=0;
+                }
 
                 // 将预估烈度转换为带单位的字符串
                 estimatedIntensities.add(CountyTownRoundedIntensity + "度"); // 添加单位“度”
@@ -295,6 +298,9 @@ public class SeismicTableTriggerService {
                     villageIntensity = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(distanceToVillage + 24)) - 0.6;
                 }
                 int villageRoundedIntensity = (int) Math.round(villageIntensity);
+                if (villageRoundedIntensity < 0) {
+                    villageRoundedIntensity = 0;
+                }
 
                 // 将预估烈度转换为带单位的字符串
                 estimatedIntensities2.add(villageRoundedIntensity + "度"); // 添加单位“度”
@@ -534,7 +540,11 @@ public class SeismicTableTriggerService {
                 int roundedIntensity = (int) Math.round(intensity);
                 int roundedIntensity1 = (int) Math.round(intensity1);
                 int roundedIntensity2 = (int) Math.round(intensity2);
-
+                if(roundedIntensity<0||roundedIntensity1<0||roundedIntensity2<0){
+                    roundedIntensity=0;
+                    roundedIntensity1=0;
+                    roundedIntensity2=0;
+                }
 
 
                 // 初始化标志，判断是否所有乡镇和村庄的烈度都与 roundedIntensity 相等
@@ -570,6 +580,9 @@ public class SeismicTableTriggerService {
                         }
 
                         int CountyTownRoundedIntensity = (int) Math.round(CountyTownIntensity);
+                        if (CountyTownRoundedIntensity<0){
+                            CountyTownRoundedIntensity=0;
+                        }
 
                         // 打印调试信息，查看烈度计算是否正确
                         System.out.println("县镇: " + countyTown.getCountyTownName() + ", 计算烈度: " + CountyTownRoundedIntensity + ", roundedIntensity: " + roundedIntensity);
@@ -604,6 +617,9 @@ public class SeismicTableTriggerService {
                             VillageIntensity = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(distanceToVillage + 24)) - 0.6;
                         }
                         int VillageRoundedIntensity = (int) Math.round(VillageIntensity);
+                        if (VillageRoundedIntensity<0){
+                            VillageRoundedIntensity=0;
+                        }
 
                         // 打印调试信息，查看烈度计算是否正确
                         System.out.println("村庄: " + village.getVillagesName() + ", 计算烈度: " + VillageRoundedIntensity + ", roundedIntensity: " + roundedIntensity);
@@ -1292,8 +1308,10 @@ public class SeismicTableTriggerService {
             System.out.println(zhuResult1);
             String combinedResult2 = "初步估算，" + roundedIntensityResult + roundedIntensityResult1 + roundedIntensityResult2 + villagesName + countyTown;
             System.out.println(combinedResult2);
+            String combinedResult3 = "初步估算，" + roundedIntensityResult  + roundedIntensityResult2 + villagesName + countyTown;
+            System.out.println(combinedResult3);
             if (eqAddr.contains("雅安市")) {
-                WordExporter(combinedResult11, combinedResult2, formattedTime,table1,table2,eqMagnitude, eqName,eqAddr,zhuResult1,params);
+                WordExporter(combinedResult11, combinedResult3, formattedTime,table1,table2,eqMagnitude, eqName,eqAddr,zhuResult1,params);
             }else{
                 WordExporter(combinedResult12, combinedResult2, formattedTime,table1,table2,eqMagnitude,eqName,eqAddr,zhuResult1,params);
             }
@@ -1336,25 +1354,6 @@ public class SeismicTableTriggerService {
                               String eqName,
                               String zhuResult,
                               EqEventTriggerDTO params) {
-//        System.out.println("combinedResult1 的数据: " + combinedResult1);
-//        System.out.println("formattedTime 的数据: " + formattedTime);
-//        // 打印 tableData1 的数据
-//        System.out.println("TableData1:");
-//        for (List<String> row : tableData1) {
-//            for (String cell : row) {
-//                System.out.print(cell + "\t"); // 使用制表符分隔单元格内容
-//            }
-//            System.out.println(); // 换行，表示一行结束
-//        }
-
-//        // 打印 tableData2 的数据
-//        System.out.println("TableData2:");
-//        for (List<String> row : tableData2) {
-//            for (String cell : row) {
-//                System.out.print(cell + "\t"); // 使用制表符分隔单元格内容
-//            }
-//            System.out.println(); // 换行，表示一行结束
-//        }
 
 
         // 创建一个 XWPFDocument 对象

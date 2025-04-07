@@ -937,8 +937,10 @@ public class SeismicTriggerService {
                 System.out.println(zhuResult1);
                 String combinedResult1 = "初步估算，" + roundedIntensityResult + roundedIntensityResult1 + roundedIntensityResult2 + villagesName + countyTown;
                 System.out.println(combinedResult1);
+                String combinedResult2 = "初步估算，" + roundedIntensityResult  + roundedIntensityResult2 + villagesName + countyTown;
+                System.out.println(combinedResult2);
             if (eqAddr.contains("雅安市")) {
-                WordExporter(combinedResult11, combinedResult1, formattedTime, eqMagnitude,eqName,eqAddr,params);
+                WordExporter(combinedResult11, combinedResult2, formattedTime, eqMagnitude,eqName,eqAddr,params);
             }else{
                 WordExporter(combinedResult12, combinedResult1, formattedTime, eqMagnitude,eqName, eqAddr,params);
             }

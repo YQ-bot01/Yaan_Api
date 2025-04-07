@@ -2376,10 +2376,14 @@ public class SismiceMergencyAssistanceService {
     //设置样式，生成文档
     private void WordExporter(String title, String result, String fuJinTownResult, String panduan, String jianyi, String cuoshi, String formattedTime,String eqAddr, String eqName, Double eqMagnitude, EqEventTriggerDTO params) throws IOException {
 
+
         System.out.println("开始写word文档");
 
         // 创建一个 XWPFDocument 对象
         XWPFDocument document = new XWPFDocument();
+        // 拆分成两个变量
+        String datePart = formattedTime.substring(0, 11);       // "2025年02月04日"
+        String timePart = formattedTime.substring(5, 17); // "02月04日02时19分"
 
         // 第一行：对内掌握，黑体三号，右对齐
         XWPFParagraph firstParagraph = document.createParagraph();
@@ -2459,7 +2463,7 @@ public class SismiceMergencyAssistanceService {
 
 
         XWPFRun thirdRun2 = thirdParagraph.createRun();
-        thirdRun2.setText(formattedTime);
+        thirdRun2.setText(timePart);
         thirdRun2.setFontFamily("仿宋_GB2312");  // 仿宋_GB2312字体（虽然这里可能继承自上一个run，但明确设置以确保一致性）
         thirdRun2.setFontSize(16);  // 三号字体
 
@@ -2804,10 +2808,10 @@ public class SismiceMergencyAssistanceService {
         oneText9.setSpacingAfter(0); // 段后0行距
 
         // 设置字体样式
-        XWPFRun newRun9 = oneText9.createRun();
-        newRun9.setText("附件"); // 设置文本内容
-        newRun9.setFontFamily("黑体"); // 字体
-        newRun9.setFontSize(16); // 三号字体（16磅）
+//        XWPFRun newRun9 = oneText9.createRun();
+//        newRun9.setText("附件"); // 设置文本内容
+//        newRun9.setFontFamily("黑体"); // 字体
+//        newRun9.setFontSize(16); // 三号字体（16磅）
 
 
         // 第十段正文内容

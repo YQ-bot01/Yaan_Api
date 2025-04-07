@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.TerrainDataMapper">
+  <resultMap id="BaseResultMap" type="com.ruoyi.system.domain.TerrainData">
+    <!--@mbg.generated-->
+    <!--@Table terrain_data-->
+    <id column="uuid" jdbcType="OTHER" property="uuid" />
+    <result column="name" jdbcType="VARCHAR" property="name" />
+    <result column="path" jdbcType="VARCHAR" property="path" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="shooting_time" jdbcType="TIMESTAMP" property="shootingTime" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    uuid, "name", "path", create_time, shooting_time
+  </sql>
+</mapper>

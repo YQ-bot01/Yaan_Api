@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.UnitContactMapper">
+  <resultMap id="BaseResultMap" type="com.ruoyi.system.domain.UnitContact">
+    <!--@mbg.generated-->
+    <!--@Table unit_contact-->
+    <id column="uuid" jdbcType="OTHER" property="uuid" />
+    <result column="unit_name" jdbcType="VARCHAR" property="unitName" />
+    <result column="unit_leader" jdbcType="VARCHAR" property="unitLeader" />
+    <result column="name" jdbcType="VARCHAR" property="name" />
+    <result column="position" jdbcType="VARCHAR" property="position" />
+    <result column="phone" jdbcType="VARCHAR" property="phone" />
+    <result column="notes" jdbcType="VARCHAR" property="notes" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+    <result column="data_source" jdbcType="VARCHAR" property="dataSource" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    uuid, unit_name, unit_leader, "name", "position", phone, notes, update_time, data_source
+  </sql>
+</mapper>

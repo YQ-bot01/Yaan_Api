@@ -57,14 +57,13 @@ public class OrthophotoImageController {
         System.out.println("查询输入值"+queryValue);
         LambdaQueryWrapper<OrthophotoImage> wrapper = new LambdaQueryWrapper<>();
         if (queryValue != null && !queryValue.trim().isEmpty()) {
-            wrapper
-                    .like(OrthophotoImage::getName, queryValue)
+            wrapper.like(OrthophotoImage::getName, queryValue)
                     .or()
                     .like(OrthophotoImage::getLabel, queryValue)
                     .or()
-                    .like(OrthophotoImage::getLat, queryValue)
+                    .apply("CAST(lat AS TEXT) LIKE {0}", "%" + queryValue + "%")
                     .or()
-                    .like(OrthophotoImage::getLon, queryValue)
+                    .apply("CAST(lon AS TEXT) LIKE {0}", "%" + queryValue + "%")
                     .or()
                     .like(OrthophotoImage::getPath, queryValue)
                     .or()

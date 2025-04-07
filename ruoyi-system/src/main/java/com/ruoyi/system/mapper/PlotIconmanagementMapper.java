@@ -11,5 +11,5 @@ import java.util.List;
 public interface PlotIconmanagementMapper extends BaseMapper<PlotIconmanagement> {
 
     List<PlotIconmanagement> findIconsBySheetNames(@Param("sheetNames") List<String> sheetNames);
-    List<PlotIconmanagement> searchPlotIcon(@Param("menuName") String menuName);
+//    List<PlotIconmanagement> searchPlotIcon(@Param("menuName") String menuName);
 }
