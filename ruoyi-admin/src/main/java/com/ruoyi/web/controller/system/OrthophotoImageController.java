@@ -54,7 +54,7 @@ public class OrthophotoImageController {
     //搜索
     @GetMapping("/queryEq")
     public AjaxResult queryEq(@RequestParam(value = "queryValue", required = false) String queryValue) {
-        System.out.println("查询输入值"+queryValue);
+        System.out.println("查询输入值: " + queryValue);
         LambdaQueryWrapper<OrthophotoImage> wrapper = new LambdaQueryWrapper<>();
         if (queryValue != null && !queryValue.trim().isEmpty()) {
             wrapper.like(OrthophotoImage::getName, queryValue)

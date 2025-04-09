@@ -2791,21 +2791,21 @@ public class SismiceMergencyAssistanceService {
         //-----------------------------第二页-----段前分页-------------------------------
 
         // 第九段正文内容
-        XWPFParagraph oneText9 = document.createParagraph();
-        oneText9.setAlignment(ParagraphAlignment.BOTH); // 两端对齐
-
-        // 设置段前分页
-        oneText9.setPageBreak(true); // 设置段前分页
-
-        // 设置首行缩进为2字符宽
-//        int indentSize9 = 16 * 2 * 20; // 每字符宽按字号16磅计算，2字符宽
-//        oneText9.setIndentationFirstLine(indentSize9); // 设置首行缩进
-
-        // 设置段前间距为1.5倍行距，段后间距为0
-        oneText9.setSpacingBetween(1.2);// 设置1.2倍行距
-        oneText9.setSpacingBefore(0); // 段前0倍行距
-// oneText9.setSpacingBefore((int) (16 * 20 * 1.5)); // 段前1.5倍行距（注释掉的代码保持一致）
-        oneText9.setSpacingAfter(0); // 段后0行距
+//        XWPFParagraph oneText9 = document.createParagraph();
+//        oneText9.setAlignment(ParagraphAlignment.BOTH); // 两端对齐
+//
+//        // 设置段前分页
+//        oneText9.setPageBreak(true); // 设置段前分页
+//
+//        // 设置首行缩进为2字符宽
+////        int indentSize9 = 16 * 2 * 20; // 每字符宽按字号16磅计算，2字符宽
+////        oneText9.setIndentationFirstLine(indentSize9); // 设置首行缩进
+//
+//        // 设置段前间距为1.5倍行距，段后间距为0
+//        oneText9.setSpacingBetween(1.2);// 设置1.2倍行距
+//        oneText9.setSpacingBefore(0); // 段前0倍行距
+//// oneText9.setSpacingBefore((int) (16 * 20 * 1.5)); // 段前1.5倍行距（注释掉的代码保持一致）
+//        oneText9.setSpacingAfter(0); // 段后0行距
 
         // 设置字体样式
 //        XWPFRun newRun9 = oneText9.createRun();
@@ -2831,17 +2831,17 @@ public class SismiceMergencyAssistanceService {
 //        newRun10.setFontSize(20); // 20号
 
         // 空1行，仿宋_GB2312的16号字体，段落居中
-        XWPFParagraph emptyParagraphSong5 = document.createParagraph();
-        emptyParagraphSong5.setAlignment(ParagraphAlignment.CENTER); // 段落居左
-        // 模拟单倍行距（一般情况下1倍行距是240 TWIPS，适当设置行距）
-        emptyParagraphSong5.setSpacingBefore(240); // 设置段前行距为240 TWIPS（1倍行距）
-        emptyParagraphSong5.setSpacingAfter(240);  // 设置段后行距为240 TWIPS（1倍行距）
-
-        // 设置字体样式
-        XWPFRun newRunSong5 = emptyParagraphSong4.createRun();
-        newRunSong5.setText(" "); // 设置文本内容
-        newRunSong5.setFontFamily("仿宋_GB2312"); // 字体
-        newRunSong5.setFontSize(16); // 字号16
+//        XWPFParagraph emptyParagraphSong5 = document.createParagraph();
+//        emptyParagraphSong5.setAlignment(ParagraphAlignment.CENTER); // 段落居左
+//        // 模拟单倍行距（一般情况下1倍行距是240 TWIPS，适当设置行距）
+//        emptyParagraphSong5.setSpacingBefore(240); // 设置段前行距为240 TWIPS（1倍行距）
+//        emptyParagraphSong5.setSpacingAfter(240);  // 设置段后行距为240 TWIPS（1倍行距）
+//
+//        // 设置字体样式
+//        XWPFRun newRunSong5 = emptyParagraphSong4.createRun();
+//        newRunSong5.setText(" "); // 设置文本内容
+//        newRunSong5.setFontFamily("仿宋_GB2312"); // 字体
+//        newRunSong5.setFontSize(16); // 字号16
 
 
         //-----------------------------第二页-----结束-------------------------------

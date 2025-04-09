@@ -1065,11 +1065,11 @@ public class SeismicTableTriggerService {
             }
             //拼接文字
             if (hasIntensity1Or0) {
-                if (CountyTownResult1.length() > 0 && !CountyTownResult1.toString().contains("特别敏感人有轻微震感")) {
-                    CountyTownResult1.append("特别敏感人有轻微震感");
+                if (CountyTownResult1.length() > 0 && !CountyTownResult1.toString().contains("无明显震感")) {
+                    CountyTownResult1.append("无明显震感");
                 }
             } else if (CountyTownResult1.length() == 0) {
-                CountyTownResult1.append("无明显震感");
+                CountyTownResult1.append("没有事件");
             }
 
             if (hasIntensity2) {
@@ -1077,7 +1077,7 @@ public class SeismicTableTriggerService {
                     CountyTownResult2.append("轻微有震感");
                 }
             } else if (CountyTownResult2.length() == 0) {
-                CountyTownResult2.append("无明显震感");
+                CountyTownResult2.append("没有事件");
             }
 
             if (hasIntensity3Or4) {
@@ -1085,7 +1085,7 @@ public class SeismicTableTriggerService {
                     CountyTownResult3.append("震感明显");
                 }
             } else if (CountyTownResult3.length() == 0) {
-                CountyTownResult3.append("无明显震感");
+                CountyTownResult3.append("没有事件");
             }
 
             if (hasIntensity5) {
@@ -1093,7 +1093,7 @@ public class SeismicTableTriggerService {
                     CountyTownResult4.append("震感强烈");
                 }
             } else if (CountyTownResult4.length() == 0) {
-                CountyTownResult4.append("无明显震感");
+                CountyTownResult4.append("没有事件");
             }
 
             if (hasIntensity6To12) {
@@ -1101,8 +1101,9 @@ public class SeismicTableTriggerService {
                     CountyTownResult5.append("可能有房屋破坏和人员伤亡");
                 }
             } else if (CountyTownResult5.length() == 0) {
-                CountyTownResult5.append("无明显震感");
+                CountyTownResult5.append("没有事件");
             }
+
 
             // 输出最终结果
             System.out.println("CountyTownResult1: " + CountyTownResult1.toString());
@@ -1115,7 +1116,7 @@ public class SeismicTableTriggerService {
 
             // 拼接到FinalCountyTown
             // 检查是否有任何结果非“无”或“无明显震感”
-            if (!CountyTownResult1.toString().contains("无")) {
+            if (!CountyTownResult1.toString().contains("没有")) {
                 if (isFirst) {
                     FinalCountyTown.append("我市");
                     isFirst = false; // 只在第一次拼接时添加"我市"
@@ -1123,7 +1124,7 @@ public class SeismicTableTriggerService {
                 FinalCountyTown.append(CountyTownResult1).append("，");
             }
 
-            if (!CountyTownResult2.toString().contains("无")) {
+            if (!CountyTownResult2.toString().contains("没有")) {
                 if (isFirst) {
                     FinalCountyTown.append("我市");
                     isFirst = false;
@@ -1131,7 +1132,7 @@ public class SeismicTableTriggerService {
                 FinalCountyTown.append(CountyTownResult2).append("，");
             }
 
-            if (!CountyTownResult3.toString().contains("无")) {
+            if (!CountyTownResult3.toString().contains("没有")) {
                 if (isFirst) {
                     FinalCountyTown.append("我市");
                     isFirst = false;
@@ -1139,7 +1140,7 @@ public class SeismicTableTriggerService {
                 FinalCountyTown.append(CountyTownResult3).append("，");
             }
 
-            if (!CountyTownResult4.toString().contains("无")) {
+            if (!CountyTownResult4.toString().contains("没有")) {
                 if (isFirst) {
                     FinalCountyTown.append("我市");
                     isFirst = false;
@@ -1147,7 +1148,7 @@ public class SeismicTableTriggerService {
                 FinalCountyTown.append(CountyTownResult4).append("，");
             }
 
-            if (!CountyTownResult5.toString().contains("无")) {
+            if (!CountyTownResult5.toString().contains("没有")) {
                 if (isFirst) {
                     FinalCountyTown.append("我市");
                     isFirst = false;
