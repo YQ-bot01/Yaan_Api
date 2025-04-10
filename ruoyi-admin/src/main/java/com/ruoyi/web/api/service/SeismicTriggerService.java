@@ -202,7 +202,7 @@ public class SeismicTriggerService {
             //调用数据库yaan_prvince_town表里的各个全省乡镇经纬度geom类型和latitude，longitude 循环计算所有的距离，取靠近上传经纬度最小距离值
             // 查询所有乡镇的经纬度（geom字段）
             List<YaanProvinceTown> townList = yaanProvinceTownMapper.selectList(null);
-
+            System.out.println("townList:" + townList);
             // 创建上传经纬度的点
             String wkt = "POINT(" + longitude + " " + latitude + ")";
             WKTReader reader = new WKTReader();
