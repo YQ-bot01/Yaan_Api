@@ -135,6 +135,12 @@ public class SeismicTriggerService {
             // 数据插入到第三方数据库成功后，插入到本地数据库
             getWithSave(params, eqqueueId);
 
+            // 异步进行地震影响场灾损评估
+            handleSeismicYxcEventAssessment(params, eqqueueId);
+
+            // 异步进行乡镇级评估
+            handleTownLevelAssessment(params, eqqueueId);
+
             //异步获取辅助决策报告值班表
             handleAssessmentReportAssessment(params);
 
@@ -143,12 +149,6 @@ public class SeismicTriggerService {
 
             // 调用 file 方法--异步获取辅助决策（二）报告结果
             sismiceMergencyAssistanceService.file(params);
-
-            // 异步进行地震影响场灾损评估
-            handleSeismicYxcEventAssessment(params, eqqueueId);
-
-            // 异步进行乡镇级评估
-            handleTownLevelAssessment(params, eqqueueId);
 
 
             // 检查评估结果的数据是否成功
@@ -195,13 +195,13 @@ public class SeismicTriggerService {
         // 格式化 Date 对象为目标格式的字符串
         String formattedTime = outputFormat.format(parsedDate);
         String result = String.format("中国地震台网正式(CC)测定：%s在%s（北纬%.2f度，东经%.2f度）发生%.1f级地震，震源深度%.1f公里。", formattedTime, eqAddr, latitude, longitude, eqMagnitude, eqDepth);
-        System.out.println("值班表 result"+result);
+        System.out.println(result);
         //震中附近乡镇计算
         if (eqName.contains("四川")) {
             //调用数据库yaan_prvince_town表里的各个全省乡镇经纬度geom类型和latitude，longitude 循环计算所有的距离，取靠近上传经纬度最小距离值
             // 查询所有乡镇的经纬度（geom字段）
             List<YaanProvinceTown> townList = yaanProvinceTownMapper.selectList(null);
-
+            System.out.println("townList:" + townList);
             // 创建上传经纬度的点
             String wkt = "POINT(" + longitude + " " + latitude + ")";
             WKTReader reader = new WKTReader();
@@ -240,15 +240,15 @@ public class SeismicTriggerService {
             }
             // 生成返回的附近乡镇结果字符串
             String fuJinTownResult = "震中距判断：震中位于" + nearestTown + "附近，";
-            System.out.println("值班表 fuJinTownResult:"+fuJinTownResult);
+            System.out.println(fuJinTownResult);
             //*****************************************************
 
             List<YaanCountyTown> countyTownList = null;
             List<YaanVillages> villageList = null;
             double minDistanceInKm = 0;
-            double minVillageDistance = 0;
-            String combinedResult11 = "";
-            String combinedResult12 = "";
+            double minVillageDistance=0;
+            String combinedResult11="";
+            String combinedResult12="";
 
             if (eqAddr.contains("雅安市")) {
                 //显示文字，震中距离雅安市边界约distance公里，就将上传的经纬度latitude, longitude和雅安市行政边界表yaan_administrative_boundary计算每个震中距离找出最小值
@@ -289,7 +289,7 @@ public class SeismicTriggerService {
                 System.out.println(fuJinBoundaryResult);
 
                 // 查询雅安市所有乡镇（yaan_villages表）
-                villageList = yaanVillagesMapper.selectList(null);
+                 villageList = yaanVillagesMapper.selectList(null);
 
                 // 初始化最小距离
                 minVillageDistance = Double.MAX_VALUE;
@@ -364,589 +364,587 @@ public class SeismicTriggerService {
 
                 // 合并所有字符串
                 combinedResult11 = result + fuJinTownResult + fuJinVillageResult + fuJinCountyTownResult;
-
-                System.out.println("值班表 雅安市 combinedResult11 雅安市:" + combinedResult11);
+                System.out.println(combinedResult11);
 
             }
 
 //                不在雅安市地震
-            if (!eqAddr.contains("雅安市")) {
+                if (!eqAddr.contains("雅安市")) {
 
-                // 查询雅安市行政边界的所有点或多边形（geom字段）
-                List<YaanAdministrativeBoundary> boundaryList1 = yaanAdministrativeBoundaryMapper.selectList(null);
+                    // 查询雅安市行政边界的所有点或多边形（geom字段）
+                    List<YaanAdministrativeBoundary> boundaryList1 = yaanAdministrativeBoundaryMapper.selectList(null);
 
-                // 初始化最小距离
-                double minBoundaryDistance1 = Double.MAX_VALUE;
+                    // 初始化最小距离
+                    double minBoundaryDistance1 = Double.MAX_VALUE;
 
-                // 遍历所有边界点或多边形，计算震中到边界的最小距离，（5点要看卫星站，卫星电路）
-                for (YaanAdministrativeBoundary boundary : boundaryList1) {
-                    Geometry boundaryGeom = boundary.getGeom();
-                    if (boundaryGeom != null) {
+                    // 遍历所有边界点或多边形，计算震中到边界的最小距离，（5点要看卫星站，卫星电路）
+                    for (YaanAdministrativeBoundary boundary : boundaryList1) {
+                        Geometry boundaryGeom = boundary.getGeom();
+                        if (boundaryGeom != null) {
 
-                        if (boundaryGeom instanceof Point) {
-                            // 点到点的距离
-                            Point boundaryPoint = (Point) boundaryGeom;
+                            if (boundaryGeom instanceof Point) {
+                                // 点到点的距离
+                                Point boundaryPoint = (Point) boundaryGeom;
 
-                            double boundaryLat = boundaryPoint.getY(); // 纬度
-                            double boundaryLon = boundaryPoint.getX(); // 经度
+                                double boundaryLat = boundaryPoint.getY(); // 纬度
+                                double boundaryLon = boundaryPoint.getX(); // 经度
+
+                                // 计算震中到乡镇点的距离（单位：米）
+                                double distanceToCountyTown1 = calculateDistance(uploadLat, uploadLon, boundaryLat, boundaryLon);
+                                // 更新最小距离
+                                if (distanceToCountyTown1 < minBoundaryDistance1) {
+                                    minBoundaryDistance1 = distanceToCountyTown1;
+                                }
+                            }
+                        }
+                    }
+
+                    // 计算后的最小距离（单位：公里）
+                    double minDistanceInKm1 = minBoundaryDistance1;  // 转换为公里
+                    // 生成返回的行政边界距离结果
+                    String fuJinBoundaryResult1 = "震中距离雅安市边界约 " + String.format("%.1f", minDistanceInKm1) + " 公里，";
+                    System.out.println(fuJinBoundaryResult1);
+
+                    // 查询雅安市所有乡镇（yaan_villages表）
+                     villageList = yaanVillagesMapper.selectList(null);
+
+                    // 初始化最小距离
+                    double minVillageDistance1 = Double.MAX_VALUE;
+                    String nearestVillage1 = "";
+
+                    // 遍历所有乡镇，计算与上传经纬度的距离
+                    for (YaanVillages village : villageList) {
+                        Geometry geom = village.getGeom();
+                        if (geom != null && geom instanceof Point) {
+                            // 获取乡镇的经纬度
+                            Point villagePoint = (Point) geom;
+                            double villageLat = villagePoint.getY(); // 纬度
+                            double villageLon = villagePoint.getX(); // 经度
 
                             // 计算震中到乡镇点的距离（单位：米）
-                            double distanceToCountyTown1 = calculateDistance(uploadLat, uploadLon, boundaryLat, boundaryLon);
+                            double distanceToVillage1 = calculateDistance(uploadLat, uploadLon, villageLat, villageLon);
+
+                            // 计算震中到乡镇点的距离（单位：米）
+
                             // 更新最小距离
-                            if (distanceToCountyTown1 < minBoundaryDistance1) {
-                                minBoundaryDistance1 = distanceToCountyTown1;
+                            if (distanceToVillage1 < minVillageDistance1) {
+                                minVillageDistance1 = distanceToVillage1;
+                                nearestVillage1 = village.getVillagesName();  // 获取最近的乡镇名称
                             }
                         }
                     }
-                }
 
-                // 计算后的最小距离（单位：公里）
-                double minDistanceInKm1 = minBoundaryDistance1;  // 转换为公里
-                // 生成返回的行政边界距离结果
-                String fuJinBoundaryResult1 = "震中距离雅安市边界约 " + String.format("%.1f", minDistanceInKm1) + " 公里，";
-                System.out.println(fuJinBoundaryResult1);
+                    // 生成返回的乡镇距离结果
+                    String fuJinVillageResult1 = "震中距离雅安市" + nearestVillage1 + "政府约" + String.format("%.1f", minVillageDistance1) + "公里，";
+                    System.out.println(fuJinVillageResult1);
 
-                // 查询雅安市所有乡镇（yaan_villages表）
-                villageList = yaanVillagesMapper.selectList(null);
+                    // 查询雅安市政府相关的乡镇（yaan_county_town表）
+                    countyTownList = yaanCountyTownMapper.selectList(null);
 
-                // 初始化最小距离
-                double minVillageDistance1 = Double.MAX_VALUE;
-                String nearestVillage1 = "";
+                    double minCountyTownDistance1 = Double.MAX_VALUE;
+                    String nearestCountyTown1 = "";
 
-                // 遍历所有乡镇，计算与上传经纬度的距离
-                for (YaanVillages village : villageList) {
-                    Geometry geom = village.getGeom();
-                    if (geom != null && geom instanceof Point) {
-                        // 获取乡镇的经纬度
-                        Point villagePoint = (Point) geom;
-                        double villageLat = villagePoint.getY(); // 纬度
-                        double villageLon = villagePoint.getX(); // 经度
+                    // 特殊的政府乡镇距离变量
+                    double yaanCityGovDistance1 = Double.MAX_VALUE;
+                    double sichuanProvGovDistance1 = Double.MAX_VALUE;
 
-                        // 计算震中到乡镇点的距离（单位：米）
-                        double distanceToVillage1 = calculateDistance(uploadLat, uploadLon, villageLat, villageLon);
+                    // 遍历所有政府相关的乡镇，计算与上传经纬度的距离
+                    for (YaanCountyTown countyTown : countyTownList) {
+                        Geometry geom = countyTown.getGeom();
+                        if (geom != null && geom instanceof Point) {
+                            // 获取政府乡镇的经纬度
+                            Point countyTownPoint = (Point) geom;
+                            // 提取经纬度
+                            double countyTownLat = countyTownPoint.getY(); // 纬度
+                            double countyTownLon = countyTownPoint.getX(); // 经度
 
-                        // 计算震中到乡镇点的距离（单位：米）
+                            // 计算震中到乡镇点的距离（单位：米）
+                            double distanceToCountyTown1 = calculateDistance(uploadLat, uploadLon, countyTownLat, countyTownLon);
 
-                        // 更新最小距离
-                        if (distanceToVillage1 < minVillageDistance1) {
-                            minVillageDistance1 = distanceToVillage1;
-                            nearestVillage1 = village.getVillagesName();  // 获取最近的乡镇名称
-                        }
-                    }
-                }
-
-                // 生成返回的乡镇距离结果
-                String fuJinVillageResult1 = "震中距离雅安市" + nearestVillage1 + "政府约" + String.format("%.1f", minVillageDistance1) + "公里，";
-                System.out.println(fuJinVillageResult1);
-
-                // 查询雅安市政府相关的乡镇（yaan_county_town表）
-                countyTownList = yaanCountyTownMapper.selectList(null);
-
-                double minCountyTownDistance1 = Double.MAX_VALUE;
-                String nearestCountyTown1 = "";
-
-                // 特殊的政府乡镇距离变量
-                double yaanCityGovDistance1 = Double.MAX_VALUE;
-                double sichuanProvGovDistance1 = Double.MAX_VALUE;
-
-                // 遍历所有政府相关的乡镇，计算与上传经纬度的距离
-                for (YaanCountyTown countyTown : countyTownList) {
-                    Geometry geom = countyTown.getGeom();
-                    if (geom != null && geom instanceof Point) {
-                        // 获取政府乡镇的经纬度
-                        Point countyTownPoint = (Point) geom;
-                        // 提取经纬度
-                        double countyTownLat = countyTownPoint.getY(); // 纬度
-                        double countyTownLon = countyTownPoint.getX(); // 经度
-
-                        // 计算震中到乡镇点的距离（单位：米）
-                        double distanceToCountyTown1 = calculateDistance(uploadLat, uploadLon, countyTownLat, countyTownLon);
-
-                        // 单独处理雅安市政府和四川省政府的情况
-                        if ("雅安市政府".equals(countyTown.getCountyTownName())) {
-                            yaanCityGovDistance1 = distanceToCountyTown1; // 转换为公里
-                        } else if ("四川省政府".equals(countyTown.getCountyTownName())) {
-                            sichuanProvGovDistance1 = distanceToCountyTown1; // 转换为公里
-                        } else {
-                            // 正常更新最近的政府乡镇距离和名称
-                            if (distanceToCountyTown1 < minCountyTownDistance1) {
-                                minCountyTownDistance1 = distanceToCountyTown1;
-                                nearestCountyTown1 = countyTown.getCountyTownName(); // 获取最近的政府乡镇名称
+                            // 单独处理雅安市政府和四川省政府的情况
+                            if ("雅安市政府".equals(countyTown.getCountyTownName())) {
+                                yaanCityGovDistance1 = distanceToCountyTown1; // 转换为公里
+                            } else if ("四川省政府".equals(countyTown.getCountyTownName())) {
+                                sichuanProvGovDistance1 = distanceToCountyTown1; // 转换为公里
+                            } else {
+                                // 正常更新最近的政府乡镇距离和名称
+                                if (distanceToCountyTown1 < minCountyTownDistance1) {
+                                    minCountyTownDistance1 = distanceToCountyTown1;
+                                    nearestCountyTown1 = countyTown.getCountyTownName(); // 获取最近的政府乡镇名称
+                                }
                             }
                         }
                     }
-                }
-                // 生成最终输出文字
-                String fuJinCountyTownResult1 = String.format("距离雅安市" + nearestCountyTown1 + "约%.1f公里，距离雅安市政府约%.1f公里，距离四川省政府约%.1f公里。", minCountyTownDistance1, yaanCityGovDistance1, sichuanProvGovDistance1);
-                // 生成返回的政府乡镇距离结果
-                System.out.println(fuJinCountyTownResult1);
+                    // 生成最终输出文字
+                    String fuJinCountyTownResult1 = String.format("距离雅安市" + nearestCountyTown1 + "约%.1f公里，距离雅安市政府约%.1f公里，距离四川省政府约%.1f公里。", minCountyTownDistance1, yaanCityGovDistance1, sichuanProvGovDistance1);
+                    // 生成返回的政府乡镇距离结果
+                    System.out.println(fuJinCountyTownResult1);
 
-                // 查询所有城市的经纬度（geom字段）
-                List<YaanProvinceCity> cityList1 = yaanProvinceCityMapper.selectList(null);
+                    // 查询所有城市的经纬度（geom字段）
+                    List<YaanProvinceCity> cityList1 = yaanProvinceCityMapper.selectList(null);
 
-                // 初始化最小距离
-                double minCityDistance1 = Double.MAX_VALUE;
-                String nearestCity1 = "";
+                    // 初始化最小距离
+                    double minCityDistance1 = Double.MAX_VALUE;
+                    String nearestCity1 = "";
 
-                // 遍历所有城市，计算与上传经纬度的距离
-                for (YaanProvinceCity city : cityList1) {
-                    Geometry geom = city.getGeom();
-                    System.out.println("geom:" + geom);
-                    if (geom != null && geom instanceof Point) {
-                        // 获取城市的经纬度
-                        Point cityPoint = (Point) geom;
+                    // 遍历所有城市，计算与上传经纬度的距离
+                    for (YaanProvinceCity city : cityList1) {
+                        Geometry geom = city.getGeom();
+                        System.out.println("geom:" + geom);
+                        if (geom != null && geom instanceof Point) {
+                            // 获取城市的经纬度
+                            Point cityPoint = (Point) geom;
 
-                        // 提取经纬度
-                        double cityLat = cityPoint.getY(); // 纬度
-                        double cityLon = cityPoint.getX(); // 经度
+                            // 提取经纬度
+                            double cityLat = cityPoint.getY(); // 纬度
+                            double cityLon = cityPoint.getX(); // 经度
 
-                        // 计算震中到城市点的距离（单位：米）
-                        double distanceToCity1 = calculateDistance(uploadLat, uploadLon, cityLat, cityLon);
-                        System.out.println("距离: " + distanceToCity1);
+                            // 计算震中到城市点的距离（单位：米）
+                            double distanceToCity1 = calculateDistance(uploadLat, uploadLon, cityLat, cityLon);
+                            System.out.println("距离: " + distanceToCity1);
 
-                        // 更新最小距离
-                        if (distanceToCity1 < minCityDistance1) {
-                            minCityDistance1 = distanceToCity1;
-                            nearestCity1 = city.getFullProvinceCityName();  // 获取最近的城市名称
+                            // 更新最小距离
+                            if (distanceToCity1 < minCityDistance1) {
+                                minCityDistance1 = distanceToCity1;
+                                nearestCity1 = city.getFullProvinceCityName();  // 获取最近的城市名称
+                            }
                         }
                     }
+                    // 计算后的最小距离（单位：公里）
+                    double minCityDistanceInKm1 = minCityDistance1;// 转换为公里
+                    System.out.println("最小距离（公里）：" + minCityDistanceInKm1);
+
+                    // 生成返回的城市距离结果
+                    String fuJinCityResult1 = String.format("距离" + nearestCity1 + "政府约%.2f公里，", minCityDistanceInKm1);
+                    System.out.println(fuJinCityResult1);
+
+                    // 合并所有字符串
+                    combinedResult12 = fuJinBoundaryResult1 + fuJinVillageResult1 + fuJinCityResult1 + fuJinCountyTownResult1;
+                    System.out.println(combinedResult12);
                 }
-                // 计算后的最小距离（单位：公里）
-                double minCityDistanceInKm1 = minCityDistance1;// 转换为公里
-                System.out.println("最小距离（公里）：" + minCityDistanceInKm1);
-
-                // 生成返回的城市距离结果
-                String fuJinCityResult1 = String.format("距离" + nearestCity1 + "政府约%.2f公里，", minCityDistanceInKm1);
-                System.out.println(fuJinCityResult1);
-
-                // 合并所有字符串
-                combinedResult12 = result + fuJinTownResult + fuJinBoundaryResult1 + fuJinVillageResult1 + fuJinCityResult1 + fuJinCountyTownResult1;
-                System.out.println("值班表 雅安市 combinedResult11 雅安市:" + combinedResult12);
-            }
 
 
 //                *****************************************************
 
 //                初步评估 公式部分
 
-            double intensity;  //震中点最大烈度（烈度衰减长轴计算结果）
-            double intensity1; //辖区外地震雅安最大烈度
-            double intensity2; //最大烈度（烈度衰减公式长轴计算结果）
-            //主要受影响区域
+                double intensity;  //震中点最大烈度（烈度衰减长轴计算结果）
+                double intensity1; //辖区外地震雅安最大烈度
+                double intensity2; //最大烈度（烈度衰减公式长轴计算结果）
+                //主要受影响区域
             if (eqMagnitude > 5.5) {
-                // 震级大于5.5时使用这个公式
-                intensity = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(0.1 + 24)) - 0.4;
-                intensity1 = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(minDistanceInKm + 24)) - 0.4;
-                intensity2 = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(minVillageDistance + 24)) - 0.4;
+                    // 震级大于5.5时使用这个公式
+                    intensity = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(0.1 + 24)) - 0.4;
+                    intensity1 = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(minDistanceInKm + 24)) - 0.4;
+                    intensity2 = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(minVillageDistance + 24)) - 0.4;
 
-            }
-            else {
-                // 震级小于或等于5.5时使用这个公式
-                intensity = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(0.1 + 24)) - 0.6;
-                intensity1 = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(minDistanceInKm + 24)) - 0.6;
-                intensity2 = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(minVillageDistance + 24)) - 0.6;
-            }
-            int roundedIntensity = (int) Math.round(intensity);
-            int roundedIntensity1 = (int) Math.round(intensity1);
-            int roundedIntensity2 = (int) Math.round(intensity2);
-
-            if (roundedIntensity < 0 || roundedIntensity1 < 0 || roundedIntensity2 < 0) {
-                roundedIntensity = 0;
-                roundedIntensity1 = 0;
-                roundedIntensity2 = 0;
-            }
-            // 初始化标志，判断是否所有乡镇和村庄的烈度都与 roundedIntensity 相等
-            // 初始化匹配计数
-            int countyTownsMatchCount = 0;
-            int villagesMatchCount = 0;
-
-            StringBuilder CountyTown = new StringBuilder();
-            StringBuilder VillageNames = new StringBuilder();
-            double distanceToCountyTown;
-            double distanceToVillage;
-
-            // 遍历所有政府相关的乡镇，计算与上传经纬度的距离
-            for (YaanCountyTown countyTown : countyTownList) {
-                // 跳过 "雅安市政府" 和 "四川省政府" 乡镇
-                if ("雅安市政府".equals(countyTown.getCountyTownName()) || "四川省政府".equals(countyTown.getCountyTownName())) {
-                    continue; // 跳过当前循环，继续下一个乡镇
+                } else {
+                    // 震级小于或等于5.5时使用这个公式
+                    intensity = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(0.1 + 24)) - 0.6;
+                    intensity1 = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(minDistanceInKm + 24)) - 0.6;
+                    intensity2 = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(minVillageDistance + 24)) - 0.6;
                 }
-                Geometry geom = countyTown.getGeom();
-                if (geom != null && geom instanceof Point) {
-                    Point countyTownPoint = (Point) geom;
-                    double countyTownLat = countyTownPoint.getY();
-                    double countyTownLon = countyTownPoint.getX();
-                    distanceToCountyTown = calculateDistance(uploadLat, uploadLon, countyTownLat, countyTownLon);
-                    // 进行烈度计算
-                    double CountyTownIntensity;
-                    if (eqMagnitude > 5.5) {
-                        // 震级大于5.5时使用这个公式
-                        CountyTownIntensity = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(distanceToCountyTown + 24)) - 0.4;
-                    } else {
-                        // 震级小于或等于5.5时使用这个公式
-                        CountyTownIntensity = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(distanceToCountyTown + 24)) - 0.6;
+                int roundedIntensity = (int) Math.round(intensity);
+                int roundedIntensity1 = (int) Math.round(intensity1);
+                int roundedIntensity2 = (int) Math.round(intensity2);
+
+                if(roundedIntensity<0||roundedIntensity1<0||roundedIntensity2<0){
+                    roundedIntensity=0;
+                    roundedIntensity1=0;
+                    roundedIntensity2=0;
+                }
+                // 初始化标志，判断是否所有乡镇和村庄的烈度都与 roundedIntensity 相等
+                // 初始化匹配计数
+                int countyTownsMatchCount = 0;
+                int villagesMatchCount = 0;
+
+                StringBuilder CountyTown = new StringBuilder();
+                StringBuilder VillageNames = new StringBuilder();
+                double distanceToCountyTown;
+                double distanceToVillage;
+
+                // 遍历所有政府相关的乡镇，计算与上传经纬度的距离
+                for (YaanCountyTown countyTown : countyTownList) {
+                    // 跳过 "雅安市政府" 和 "四川省政府" 乡镇
+                    if ("雅安市政府".equals(countyTown.getCountyTownName()) || "四川省政府".equals(countyTown.getCountyTownName())) {
+                        continue; // 跳过当前循环，继续下一个乡镇
                     }
-
-                    int CountyTownRoundedIntensity = (int) Math.round(CountyTownIntensity);
-                    if (CountyTownRoundedIntensity < 0) {
-                        CountyTownRoundedIntensity = 0;
-                    }
-
-                    // 打印调试信息，查看烈度计算是否正确
-                    System.out.println("县镇: " + countyTown.getCountyTownName() + ", 计算烈度: " + CountyTownRoundedIntensity + ", roundedIntensity: " + roundedIntensity);
-
-                    // 比较计算出的烈度与 roundedIntensity 是否相等
-                    if (CountyTownRoundedIntensity == roundedIntensity) {
-                        // 如果烈度相等，将当前乡镇的名称添加到 CountyTown 字符串
-                        if (CountyTown.length() > 0) {
-                            CountyTown.append("、");
+                    Geometry geom = countyTown.getGeom();
+                    if (geom != null && geom instanceof Point) {
+                        Point countyTownPoint = (Point) geom;
+                        double countyTownLat = countyTownPoint.getY();
+                        double countyTownLon = countyTownPoint.getX();
+                        distanceToCountyTown = calculateDistance(uploadLat, uploadLon, countyTownLat, countyTownLon);
+                        // 进行烈度计算
+                        double CountyTownIntensity;
+                        if (eqMagnitude > 5.5) {
+                            // 震级大于5.5时使用这个公式
+                            CountyTownIntensity = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(distanceToCountyTown + 24)) - 0.4;
+                        } else {
+                            // 震级小于或等于5.5时使用这个公式
+                            CountyTownIntensity = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(distanceToCountyTown + 24)) - 0.6;
                         }
-                        CountyTown.append(countyTown.getCountyTownName()); // 将乡镇名称添加到结果中
-                        countyTownsMatchCount++; // 增加匹配计数
-                    }
-                }
-            }
 
-            //初步分析
-            // 声明一个变量用于存储结果
-            StringBuilder FinalCountyTown = new StringBuilder();
-            StringBuilder CountyTownResult1 = new StringBuilder();
-            StringBuilder CountyTownResult2 = new StringBuilder();
-            StringBuilder CountyTownResult3 = new StringBuilder();
-            StringBuilder CountyTownResult4 = new StringBuilder();
-            StringBuilder CountyTownResult5 = new StringBuilder();
-            boolean hasIntensity1Or0 = false;
-            boolean hasIntensity2 = false;
-            boolean hasIntensity3Or4 = false;
-            boolean hasIntensity5 = false;
-            boolean hasIntensity6To12 = false;
-            for (YaanCountyTown countyTown2 : countyTownList) {
-                // 跳过 "雅安市政府" 和 "四川省政府" 乡镇
-                if ("雅安市政府".equals(countyTown2.getCountyTownName()) || "四川省政府".equals(countyTown2.getCountyTownName())) {
-                    continue; // 跳过当前循环，继续下一个乡镇
-                }
-                Geometry geom2 = countyTown2.getGeom();
-                if (geom2 != null && geom2 instanceof Point) {
-                    Point countyTownPoint = (Point) geom2;
-                    double countyTownLat = countyTownPoint.getY();
-                    double countyTownLon = countyTownPoint.getX();
-                    distanceToCountyTown = calculateDistance(uploadLat, uploadLon, countyTownLat, countyTownLon);
-                    // 进行烈度计算
-                    double CountyTownIntensity2;
-                    if (eqMagnitude > 5.5) {
-                        // 震级大于5.5时使用这个公式
-                        CountyTownIntensity2 = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(distanceToCountyTown + 24)) - 0.4;
-                    } else {
-                        // 震级小于或等于5.5时使用这个公式
-                        CountyTownIntensity2 = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(distanceToCountyTown + 24)) - 0.6;
-                    }
-
-                    int CountyTownRoundedIntensity2 = (int) Math.round(CountyTownIntensity2);
-
-                    if (CountyTownRoundedIntensity2 < 0) {
-                        CountyTownRoundedIntensity2 = 0;
-                    }
-
-                    // 对于烈度为1或0，拼接到CountyTownResult1
-                    if (CountyTownRoundedIntensity2 == 1 || CountyTownRoundedIntensity2 == 0) {
-                        if (CountyTownResult1.length() > 0) {
-                            CountyTownResult1.append("、");
+                        int CountyTownRoundedIntensity = (int) Math.round(CountyTownIntensity);
+                        if (CountyTownRoundedIntensity<0){
+                            CountyTownRoundedIntensity=0;
                         }
-                        // 获取区县名称的前三个字符并拼接
-                        CountyTownResult1.append(countyTown2.getCountyTownName().substring(0, Math.min(3, countyTown2.getCountyTownName().length())));
-                        hasIntensity1Or0 = true;
-                    }
 
-                    // 对于烈度为2，拼接到CountyTownResult2
-                    if (CountyTownRoundedIntensity2 == 2) {
-                        if (CountyTownResult2.length() > 0) {
-                            CountyTownResult2.append("、");
+                        // 打印调试信息，查看烈度计算是否正确
+                        System.out.println("县镇: " + countyTown.getCountyTownName() + ", 计算烈度: " + CountyTownRoundedIntensity + ", roundedIntensity: " + roundedIntensity);
+
+                        // 比较计算出的烈度与 roundedIntensity 是否相等
+                        if (CountyTownRoundedIntensity == roundedIntensity) {
+                            // 如果烈度相等，将当前乡镇的名称添加到 CountyTown 字符串
+                            if (CountyTown.length() > 0) {
+                                CountyTown.append("、");
+                            }
+                            CountyTown.append(countyTown.getCountyTownName()); // 将乡镇名称添加到结果中
+                            countyTownsMatchCount++; // 增加匹配计数
                         }
-                        CountyTownResult2.append(countyTown2.getCountyTownName().substring(0, Math.min(3, countyTown2.getCountyTownName().length())));
-                        hasIntensity2 = true;
-
                     }
+                }
 
-                    // 对于烈度为3或4，拼接到CountyTownResult3
-                    if (CountyTownRoundedIntensity2 == 3 || CountyTownRoundedIntensity2 == 4) {
-                        if (CountyTownResult3.length() > 0) {
-                            CountyTownResult3.append("、");
+                //初步分析
+                // 声明一个变量用于存储结果
+                StringBuilder FinalCountyTown = new StringBuilder();
+                StringBuilder CountyTownResult1 = new StringBuilder();
+                StringBuilder CountyTownResult2 = new StringBuilder();
+                StringBuilder CountyTownResult3 = new StringBuilder();
+                StringBuilder CountyTownResult4 = new StringBuilder();
+                StringBuilder CountyTownResult5 = new StringBuilder();
+                boolean hasIntensity1Or0 = false;
+                boolean hasIntensity2 = false;
+                boolean hasIntensity3Or4 = false;
+                boolean hasIntensity5 = false;
+                boolean hasIntensity6To12 = false;
+                for (YaanCountyTown countyTown2 : countyTownList) {
+                    // 跳过 "雅安市政府" 和 "四川省政府" 乡镇
+                    if ("雅安市政府".equals(countyTown2.getCountyTownName()) || "四川省政府".equals(countyTown2.getCountyTownName())) {
+                        continue; // 跳过当前循环，继续下一个乡镇
+                    }
+                    Geometry geom2 = countyTown2.getGeom();
+                    if (geom2 != null && geom2 instanceof Point) {
+                        Point countyTownPoint = (Point) geom2;
+                        double countyTownLat = countyTownPoint.getY();
+                        double countyTownLon = countyTownPoint.getX();
+                        distanceToCountyTown = calculateDistance(uploadLat, uploadLon, countyTownLat, countyTownLon);
+                        // 进行烈度计算
+                        double CountyTownIntensity2;
+                        if (eqMagnitude > 5.5) {
+                            // 震级大于5.5时使用这个公式
+                            CountyTownIntensity2 = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(distanceToCountyTown + 24)) - 0.4;
+                        } else {
+                            // 震级小于或等于5.5时使用这个公式
+                            CountyTownIntensity2 = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(distanceToCountyTown + 24)) - 0.6;
                         }
-                        CountyTownResult3.append(countyTown2.getCountyTownName().substring(0, Math.min(3, countyTown2.getCountyTownName().length())));
-                        hasIntensity3Or4 = true;
-                    }
-                    // 对于烈度为5，拼接到CountyTownResult4
-                    if (CountyTownRoundedIntensity2 == 5) {
-                        if (CountyTownResult4.length() > 0) {
-                            CountyTownResult4.append("、");
+
+                        int CountyTownRoundedIntensity2 = (int) Math.round(CountyTownIntensity2);
+
+                        if (CountyTownRoundedIntensity2<0){
+                            CountyTownRoundedIntensity2=0;
                         }
-                        CountyTownResult4.append(countyTown2.getCountyTownName().substring(0, Math.min(3, countyTown2.getCountyTownName().length())));
-                        hasIntensity5 = true;
-                    }
 
-                    // 对于烈度为6到12，拼接到CountyTownResult5
-                    if (CountyTownRoundedIntensity2 >= 6 && CountyTownRoundedIntensity2 <= 12) {
-                        if (CountyTownResult5.length() > 0) {
-                            CountyTownResult5.append("、");
+                        // 对于烈度为1或0，拼接到CountyTownResult1
+                        if (CountyTownRoundedIntensity2 == 1 || CountyTownRoundedIntensity2 == 0) {
+                            if (CountyTownResult1.length() > 0) {
+                                CountyTownResult1.append("、");
+                            }
+                            // 获取区县名称的前三个字符并拼接
+                            CountyTownResult1.append(countyTown2.getCountyTownName().substring(0, Math.min(3, countyTown2.getCountyTownName().length())));
+                            hasIntensity1Or0 = true;
                         }
-                        CountyTownResult5.append(countyTown2.getCountyTownName().substring(0, Math.min(3, countyTown2.getCountyTownName().length())));
-                        hasIntensity6To12 = true;
-                    }
-                }
-            }
-            //拼接文字
-            if (hasIntensity1Or0) {
-                if (CountyTownResult1.length() > 0 && !CountyTownResult1.toString().contains("无明显震感")) {
-                    CountyTownResult1.append("无明显震感");
-                }
-            } else if (CountyTownResult1.length() == 0) {
-                CountyTownResult1.append("没有事件");
-            }
 
-            if (hasIntensity2) {
-                if (CountyTownResult2.length() > 0 && !CountyTownResult2.toString().contains("轻微有震感")) {
-                    CountyTownResult2.append("轻微有震感");
-                }
-            } else if (CountyTownResult2.length() == 0) {
-                CountyTownResult2.append("没有事件");
-            }
+                        // 对于烈度为2，拼接到CountyTownResult2
+                        if (CountyTownRoundedIntensity2 == 2) {
+                            if (CountyTownResult2.length() > 0) {
+                                CountyTownResult2.append("、");
+                            }
+                            CountyTownResult2.append(countyTown2.getCountyTownName().substring(0, Math.min(3, countyTown2.getCountyTownName().length())));
+                            hasIntensity2 = true;
 
-            if (hasIntensity3Or4) {
-                if (CountyTownResult3.length() > 0 && !CountyTownResult3.toString().contains("震感明显")) {
-                    CountyTownResult3.append("震感明显");
-                }
-            } else if (CountyTownResult3.length() == 0) {
-                CountyTownResult3.append("没有事件");
-            }
-
-            if (hasIntensity5) {
-                if (CountyTownResult4.length() > 0 && !CountyTownResult4.toString().contains("震感强烈")) {
-                    CountyTownResult4.append("震感强烈");
-                }
-            } else if (CountyTownResult4.length() == 0) {
-                CountyTownResult4.append("没有事件");
-            }
-
-            if (hasIntensity6To12) {
-                if (CountyTownResult5.length() > 0 && !CountyTownResult5.toString().contains("可能有房屋破坏和人员伤亡")) {
-                    CountyTownResult5.append("可能有房屋破坏和人员伤亡");
-                }
-            } else if (CountyTownResult5.length() == 0) {
-                CountyTownResult5.append("没有事件");
-            }
-
-            // 输出最终结果
-            System.out.println("CountyTownResult1: " + CountyTownResult1.toString());
-            System.out.println("CountyTownResult2: " + CountyTownResult2.toString());
-            System.out.println("CountyTownResult3: " + CountyTownResult3.toString());
-            System.out.println("CountyTownResult4: " + CountyTownResult4.toString());
-            System.out.println("CountyTownResult5: " + CountyTownResult5.toString());
-            // 标志变量，用来判断是否已经添加了"我市"
-            boolean isFirst = true;
-
-            // 拼接到FinalCountyTown
-            // 检查是否有任何结果非“无”或“无明显震感”
-            if (!CountyTownResult1.toString().contains("没有")) {
-                if (isFirst) {
-                    FinalCountyTown.append("我市");
-                    isFirst = false; // 只在第一次拼接时添加"我市"
-                }
-                FinalCountyTown.append(CountyTownResult1).append("，");
-            }
-
-            if (!CountyTownResult2.toString().contains("没有")) {
-                if (isFirst) {
-                    FinalCountyTown.append("我市");
-                    isFirst = false;
-                }
-                FinalCountyTown.append(CountyTownResult2).append("，");
-            }
-
-            if (!CountyTownResult3.toString().contains("没有")) {
-                if (isFirst) {
-                    FinalCountyTown.append("我市");
-                    isFirst = false;
-                }
-                FinalCountyTown.append(CountyTownResult3).append("，");
-            }
-
-            if (!CountyTownResult4.toString().contains("没有")) {
-                if (isFirst) {
-                    FinalCountyTown.append("我市");
-                    isFirst = false;
-                }
-                FinalCountyTown.append(CountyTownResult4).append("，");
-            }
-
-            if (!CountyTownResult5.toString().contains("没有")) {
-                if (isFirst) {
-                    FinalCountyTown.append("我市");
-                    isFirst = false;
-                }
-                FinalCountyTown.append(CountyTownResult5).append("，");
-            }
-            boolean allNoFeeling = false;
-            // 检查每个 CountyTownResultX，并拼接
-            if (CountyTownResult1.toString().equals("无明显震感") && CountyTownResult2.toString().equals("无明显震感") && CountyTownResult3.toString().equals("无明显震感") && CountyTownResult4.toString().equals("无明显震感") && CountyTownResult5.toString().equals("无明显震感")) {
-                allNoFeeling = true;
-            }
-            // 如果所有县镇结果都是 "无明显震感"，只保留 "我市无明显震感"
-            if (allNoFeeling) {
-                FinalCountyTown.setLength(0); // 清空原有拼接
-                FinalCountyTown.append("我市无明显震感");
-            } else {
-                // 去掉最后的逗号
-                if (FinalCountyTown.length() > 0 && FinalCountyTown.charAt(FinalCountyTown.length() - 1) == '，') {
-                    FinalCountyTown.deleteCharAt(FinalCountyTown.length() - 1);
-                }
-            }
-            // 输出最终结果
-            System.out.println("FinalCountyTown: " + FinalCountyTown.toString());
-
-            // 遍历所有村庄，计算与上传经纬度的距离
-            for (YaanVillages village : villageList) {
-                Geometry geom = village.getGeom();
-                if (geom != null && geom instanceof Point) {
-                    Point villagePoint = (Point) geom;
-                    double villageLat = villagePoint.getY();
-                    double villageLon = villagePoint.getX();
-                    distanceToVillage = calculateDistance(uploadLat, uploadLon, villageLat, villageLon);
-                    // 进行烈度计算
-                    double VillageIntensity;
-                    if (eqMagnitude > 5.5) {
-                        // 震级大于5.5时使用这个公式
-                        VillageIntensity = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(distanceToVillage + 24)) - 0.4;
-                    } else {
-                        // 震级小于或等于5.5时使用这个公式
-                        VillageIntensity = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(distanceToVillage + 24)) - 0.6;
-                    }
-                    int VillageRoundedIntensity = (int) Math.round(VillageIntensity);
-
-                    if (VillageRoundedIntensity < 0) {
-                        VillageRoundedIntensity = 0;
-                    }
-                    System.out.println("乡镇:" + village.getVillagesName() + " 烈度： " + VillageRoundedIntensity + "  比较烈度：  " + roundedIntensity);
-
-                    // 比较计算出的烈度与 roundedIntensity 是否相等
-                    if (VillageRoundedIntensity == roundedIntensity) {
-                        // 如果烈度相等，将当前村庄的名称添加到 VillageNames 字符串
-                        if (VillageNames.length() > 0) {
-                            VillageNames.append("、");
                         }
-                        VillageNames.append(village.getVillagesName()); // 将村庄名称添加到结果中
-                        villagesMatchCount++; // 增加匹配计数
+
+                        // 对于烈度为3或4，拼接到CountyTownResult3
+                        if (CountyTownRoundedIntensity2 == 3 || CountyTownRoundedIntensity2 == 4) {
+                            if (CountyTownResult3.length() > 0) {
+                                CountyTownResult3.append("、");
+                            }
+                            CountyTownResult3.append(countyTown2.getCountyTownName().substring(0, Math.min(3, countyTown2.getCountyTownName().length())));
+                            hasIntensity3Or4 = true;
+                        }
+                        // 对于烈度为5，拼接到CountyTownResult4
+                        if (CountyTownRoundedIntensity2 == 5) {
+                            if (CountyTownResult4.length() > 0) {
+                                CountyTownResult4.append("、");
+                            }
+                            CountyTownResult4.append(countyTown2.getCountyTownName().substring(0, Math.min(3, countyTown2.getCountyTownName().length())));
+                            hasIntensity5 = true;
+                        }
+
+                        // 对于烈度为6到12，拼接到CountyTownResult5
+                        if (CountyTownRoundedIntensity2 >= 6 && CountyTownRoundedIntensity2 <= 12) {
+                            if (CountyTownResult5.length() > 0) {
+                                CountyTownResult5.append("、");
+                            }
+                            CountyTownResult5.append(countyTown2.getCountyTownName().substring(0, Math.min(3, countyTown2.getCountyTownName().length())));
+                            hasIntensity6To12 = true;
+                        }
                     }
                 }
-            }
-
-            // 合并乡镇和村庄的结果
-            StringBuilder finalResult = new StringBuilder();
-
-            // 如果所有乡镇和村庄的烈度都与 roundedIntensity 相等，则输出 "全境"
-            if (countyTownsMatchCount == countyTownList.size() && villagesMatchCount == villageList.size()) {
-                finalResult.append("(主要涉及全境)。");
-            } else {
-                // 否则拼接符合条件的乡镇和村庄名称
-                if (CountyTown.length() > 0) {
-                    finalResult.append(CountyTown);
-                }
-                if (VillageNames.length() > 0) {
-                    if (finalResult.length() > 0) {
-                        finalResult.append("、");
+                //拼接文字
+                if (hasIntensity1Or0) {
+                    if (CountyTownResult1.length() > 0 && !CountyTownResult1.toString().contains("无明显震感")) {
+                        CountyTownResult1.append("无明显震感");
                     }
-                    finalResult.append(VillageNames);
+                } else if (CountyTownResult1.length() == 0) {
+                    CountyTownResult1.append("没有事件");
                 }
-            }
 
-            // 如果最终结果为空，说明没有任何匹配项，输出 "无匹配乡镇或村庄"
-            if (finalResult.length() == 0) {
-                finalResult.append("(无匹配乡镇或村庄)。");
-            }
-
-            // 输出最终的结果
-            System.out.println(finalResult);
-
-
-            // 注：StringBuilder
-            StringBuilder zhuResult = new StringBuilder();
-
-            // 根据烈度生成描述
-            for (int i = 1; i <= roundedIntensity; i++) {
-                zhuResult.append("地震烈度").append(i).append("度主要现象为：");
-
-                if (i == 0 || i == 1) {
-                    zhuResult.append("仅仪器能记录到，人一般无感。");
-                } else if (i == 2) {
-                    zhuResult.append("敏感的人在完全静止中有感。");
-                } else if (i == 3) {
-                    zhuResult.append("室内少数静止中的人有感，悬挂物轻微摆动。");
-                } else if (i == 4) {
-                    zhuResult.append("室内大多数人有感，悬挂物摆动，不稳定器皿作响。");
-                } else if (i == 5) {
-                    zhuResult.append("室外大多数人有感，门窗作响，不稳定器物摇动或翻倒，个别房屋墙壁抹灰出现裂缝。");
-                } else if (i == 6) {
-                    zhuResult.append("人站立不稳，家具移动，简陋棚舍损坏，个别房屋轻微破坏。");
-                } else if (i == 7) {
-                    zhuResult.append("多数房屋轻微破坏，少数家具倾倒，单砖建筑损坏，地表出现裂缝及喷沙冒水。");
-                } else if (i == 8) {
-                    zhuResult.append("房屋不同程度破坏，少数严重破坏，多数家具倾倒或移位，路基塌方，地下管道破裂。");
-                } else if (i == 9) {
-                    zhuResult.append("大多数房屋严重破坏，少数倾倒，滑坡、塌方多见。");
-                } else if (i == 10) {
-                    zhuResult.append("大多数房屋毁坏，道路毁坏，山石大量崩塌，水面大浪扑岸。");
-                } else if (i == 11) {
-                    zhuResult.append("绝大多数房屋毁坏，路基堤岸大段崩毁，地表产生很大变化。");
-                } else if (i == 12) {
-                    zhuResult.append("房屋几乎全部毁坏，地面剧烈变化，山河改观。");
+                if (hasIntensity2) {
+                    if (CountyTownResult2.length() > 0 && !CountyTownResult2.toString().contains("轻微有震感")) {
+                        CountyTownResult2.append("轻微有震感");
+                    }
+                } else if (CountyTownResult2.length() == 0) {
+                    CountyTownResult2.append("没有事件");
                 }
-            }
 
-            // 最后打印结果
-            System.out.println(zhuResult.toString());
+                if (hasIntensity3Or4) {
+                    if (CountyTownResult3.length() > 0 && !CountyTownResult3.toString().contains("震感明显")) {
+                        CountyTownResult3.append("震感明显");
+                    }
+                } else if (CountyTownResult3.length() == 0) {
+                    CountyTownResult3.append("没有事件");
+                }
+
+                if (hasIntensity5) {
+                    if (CountyTownResult4.length() > 0 && !CountyTownResult4.toString().contains("震感强烈")) {
+                        CountyTownResult4.append("震感强烈");
+                    }
+                } else if (CountyTownResult4.length() == 0) {
+                    CountyTownResult4.append("没有事件");
+                }
+
+                if (hasIntensity6To12) {
+                    if (CountyTownResult5.length() > 0 && !CountyTownResult5.toString().contains("可能有房屋破坏和人员伤亡")) {
+                        CountyTownResult5.append("可能有房屋破坏和人员伤亡");
+                    }
+                } else if (CountyTownResult5.length() == 0) {
+                    CountyTownResult5.append("没有事件");
+                }
+
+                // 输出最终结果
+                System.out.println("CountyTownResult1: " + CountyTownResult1.toString());
+                System.out.println("CountyTownResult2: " + CountyTownResult2.toString());
+                System.out.println("CountyTownResult3: " + CountyTownResult3.toString());
+                System.out.println("CountyTownResult4: " + CountyTownResult4.toString());
+                System.out.println("CountyTownResult5: " + CountyTownResult5.toString());
+                // 标志变量，用来判断是否已经添加了"我市"
+                boolean isFirst = true;
+
+                // 拼接到FinalCountyTown
+                // 检查是否有任何结果非“无”或“无明显震感”
+                if (!CountyTownResult1.toString().contains("没有")) {
+                    if (isFirst) {
+                        FinalCountyTown.append("我市");
+                        isFirst = false; // 只在第一次拼接时添加"我市"
+                    }
+                    FinalCountyTown.append(CountyTownResult1).append("，");
+                }
+
+                if (!CountyTownResult2.toString().contains("没有")) {
+                    if (isFirst) {
+                        FinalCountyTown.append("我市");
+                        isFirst = false;
+                    }
+                    FinalCountyTown.append(CountyTownResult2).append("，");
+                }
+
+                if (!CountyTownResult3.toString().contains("没有")) {
+                    if (isFirst) {
+                        FinalCountyTown.append("我市");
+                        isFirst = false;
+                    }
+                    FinalCountyTown.append(CountyTownResult3).append("，");
+                }
+
+                if (!CountyTownResult4.toString().contains("没有")) {
+                    if (isFirst) {
+                        FinalCountyTown.append("我市");
+                        isFirst = false;
+                    }
+                    FinalCountyTown.append(CountyTownResult4).append("，");
+                }
+
+                if (!CountyTownResult5.toString().contains("没有")) {
+                    if (isFirst) {
+                        FinalCountyTown.append("我市");
+                        isFirst = false;
+                    }
+                    FinalCountyTown.append(CountyTownResult5).append("，");
+                }
+                boolean allNoFeeling=false;
+                // 检查每个 CountyTownResultX，并拼接
+                if (CountyTownResult1.toString().equals("无明显震感")&& CountyTownResult2.toString().equals("无明显震感")&& CountyTownResult3.toString().equals("无明显震感")&& CountyTownResult4.toString().equals("无明显震感")&& CountyTownResult5.toString().equals("无明显震感")) {
+                    allNoFeeling=true;
+                }
+                // 如果所有县镇结果都是 "无明显震感"，只保留 "我市无明显震感"
+                if (allNoFeeling) {
+                    FinalCountyTown.setLength(0); // 清空原有拼接
+                    FinalCountyTown.append("我市无明显震感");
+                } else {
+                    // 去掉最后的逗号
+                    if (FinalCountyTown.length() > 0 && FinalCountyTown.charAt(FinalCountyTown.length() - 1) == '，') {
+                        FinalCountyTown.deleteCharAt(FinalCountyTown.length() - 1);
+                    }
+                }
+                // 输出最终结果
+                System.out.println("FinalCountyTown: " + FinalCountyTown.toString());
+
+                // 遍历所有村庄，计算与上传经纬度的距离
+                for (YaanVillages village : villageList) {
+                    Geometry geom = village.getGeom();
+                    if (geom != null && geom instanceof Point) {
+                        Point villagePoint = (Point) geom;
+                        double villageLat = villagePoint.getY();
+                        double villageLon = villagePoint.getX();
+                        distanceToVillage = calculateDistance(uploadLat, uploadLon, villageLat, villageLon);
+                        // 进行烈度计算
+                        double VillageIntensity;
+                        if (eqMagnitude > 5.5) {
+                            // 震级大于5.5时使用这个公式
+                            VillageIntensity = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(distanceToVillage + 24)) - 0.4;
+                        } else {
+                            // 震级小于或等于5.5时使用这个公式
+                            VillageIntensity = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(distanceToVillage + 24)) - 0.6;
+                        }
+                        int VillageRoundedIntensity = (int) Math.round(VillageIntensity);
+
+                        if (VillageRoundedIntensity<0){
+                            VillageRoundedIntensity=0;
+                        }
+                        System.out.println("乡镇:"+village.getVillagesName()+" 烈度： "+VillageRoundedIntensity+"  比较烈度：  "+roundedIntensity);
+
+                        // 比较计算出的烈度与 roundedIntensity 是否相等
+                        if (VillageRoundedIntensity == roundedIntensity) {
+                            // 如果烈度相等，将当前村庄的名称添加到 VillageNames 字符串
+                            if (VillageNames.length() > 0) {
+                                VillageNames.append("、");
+                            }
+                            VillageNames.append(village.getVillagesName()); // 将村庄名称添加到结果中
+                            villagesMatchCount++; // 增加匹配计数
+                        }
+                    }
+                }
+
+                // 合并乡镇和村庄的结果
+                StringBuilder finalResult = new StringBuilder();
+
+                // 如果所有乡镇和村庄的烈度都与 roundedIntensity 相等，则输出 "全境"
+                if (countyTownsMatchCount == countyTownList.size() && villagesMatchCount == villageList.size()) {
+                    finalResult.append("(主要涉及全境)。");
+                } else {
+                    // 否则拼接符合条件的乡镇和村庄名称
+                    if (CountyTown.length() > 0) {
+                        finalResult.append(CountyTown);
+                    }
+                    if (VillageNames.length() > 0) {
+                        if (finalResult.length() > 0) {
+                            finalResult.append("、");
+                        }
+                        finalResult.append(VillageNames);
+                    }
+                }
+
+                // 如果最终结果为空，说明没有任何匹配项，输出 "无匹配乡镇或村庄"
+                if (finalResult.length() == 0) {
+                    finalResult.append("(无匹配乡镇或村庄)。");
+                }
+
+                // 输出最终的结果
+                System.out.println(finalResult);
 
 
-            // 取整并返回结果
-            String roundedIntensityResult = String.format("震中最大地震烈度达%d度，", roundedIntensity);
-            System.out.println(roundedIntensityResult);
+                // 注：StringBuilder
+                StringBuilder zhuResult = new StringBuilder();
+
+                // 根据烈度生成描述
+                for (int i = 1; i <= roundedIntensity; i++) {
+                    zhuResult.append("地震烈度").append(i).append("度主要现象为：");
+
+                    if (i == 0 || i == 1) {
+                        zhuResult.append("仅仪器能记录到，人一般无感。");
+                    } else if (i == 2) {
+                        zhuResult.append("敏感的人在完全静止中有感。");
+                    } else if (i == 3) {
+                        zhuResult.append("室内少数静止中的人有感，悬挂物轻微摆动。");
+                    } else if (i == 4) {
+                        zhuResult.append("室内大多数人有感，悬挂物摆动，不稳定器皿作响。");
+                    } else if (i == 5) {
+                        zhuResult.append("室外大多数人有感，门窗作响，不稳定器物摇动或翻倒，个别房屋墙壁抹灰出现裂缝。");
+                    } else if (i == 6) {
+                        zhuResult.append("人站立不稳，家具移动，简陋棚舍损坏，个别房屋轻微破坏。");
+                    } else if (i == 7) {
+                        zhuResult.append("多数房屋轻微破坏，少数家具倾倒，单砖建筑损坏，地表出现裂缝及喷沙冒水。");
+                    } else if (i == 8) {
+                        zhuResult.append("房屋不同程度破坏，少数严重破坏，多数家具倾倒或移位，路基塌方，地下管道破裂。");
+                    } else if (i == 9) {
+                        zhuResult.append("大多数房屋严重破坏，少数倾倒，滑坡、塌方多见。");
+                    } else if (i == 10) {
+                        zhuResult.append("大多数房屋毁坏，道路毁坏，山石大量崩塌，水面大浪扑岸。");
+                    } else if (i == 11) {
+                        zhuResult.append("绝大多数房屋毁坏，路基堤岸大段崩毁，地表产生很大变化。");
+                    } else if (i == 12) {
+                        zhuResult.append("房屋几乎全部毁坏，地面剧烈变化，山河改观。");
+                    }
+                }
+
+                // 最后打印结果
+                System.out.println(zhuResult.toString());
 
 
-            String roundedIntensityResult1 = String.format("我市最大地震烈度达%d度，", roundedIntensity1);
-            // 输出结果
-            System.out.println(roundedIntensityResult1);
-
-            String roundedIntensityResult2 = String.format("我市乡（镇）政府、街道办驻地最大地震烈度为%d度", roundedIntensity2);
-            System.out.println(roundedIntensityResult2);
+                // 取整并返回结果
+                String roundedIntensityResult = String.format("震中区最大地震烈度达%d度，", roundedIntensity);
+                System.out.println(roundedIntensityResult);
 
 
-            String villagesName = new String();
+                String roundedIntensityResult1 = String.format("我市最大地震烈度达%d度，", roundedIntensity1);
+                // 输出结果
+                System.out.println(roundedIntensityResult1);
 
-            // 判断 finalResult 是否包含特定内容
-            if (finalResult.toString().contains("无匹配乡镇或村庄") || finalResult.toString().contains("主要涉及全境")) {
-                // 如果包含 "无匹配乡镇或村庄" 或 "主要涉及全境"，直接打印无匹配乡镇或村庄
-                System.out.println(finalResult.toString());
-                villagesName = finalResult.toString();
-            } else {
-                // 如果包含 "、"，则执行以下逻辑
-                villagesName = String.format("（主要位于%s一带）。", finalResult);
-                System.out.println(villagesName);
-            }
+                String roundedIntensityResult2 = String.format("我市乡（镇）政府、街道办驻地最大地震烈度为%d度", roundedIntensity2);
+                System.out.println(roundedIntensityResult2);
 
-            String countyTown = String.format("初步分析，%s。", FinalCountyTown.toString());
-            System.out.println(countyTown);
 
-            String zhuResult1 = String.format("注：%s。", zhuResult.toString());
-            System.out.println(zhuResult1);
-            String combinedResult1 = "初步估算，" + roundedIntensityResult + roundedIntensityResult1 + roundedIntensityResult2 + villagesName + countyTown;
-            System.out.println(combinedResult1);
-            String combinedResult2 = "初步估算，" + roundedIntensityResult + roundedIntensityResult2 + villagesName + countyTown;
-            System.out.println(combinedResult2);
+                String villagesName = new String();
+
+                // 判断 finalResult 是否包含特定内容
+                if (finalResult.toString().contains("无匹配乡镇或村庄") || finalResult.toString().contains("主要涉及全境")) {
+                    // 如果包含 "无匹配乡镇或村庄" 或 "主要涉及全境"，直接打印无匹配乡镇或村庄
+                    System.out.println(finalResult.toString());
+                    villagesName = finalResult.toString();
+                } else {
+                    // 如果包含 "、"，则执行以下逻辑
+                    villagesName = String.format("（主要位于%s一带）。", finalResult);
+                    System.out.println(villagesName);
+                }
+
+                String countyTown = String.format("初步分析，%s。", FinalCountyTown.toString());
+                System.out.println(countyTown);
+
+                String zhuResult1 = String.format("注：%s。", zhuResult.toString());
+                System.out.println(zhuResult1);
+                String combinedResult1 = "初步估算，" + roundedIntensityResult + roundedIntensityResult1 + roundedIntensityResult2 + villagesName + countyTown;
+                System.out.println(combinedResult1);
+                String combinedResult2 = "初步估算，" + roundedIntensityResult  + roundedIntensityResult2 + villagesName + countyTown;
+                System.out.println(combinedResult2);
             if (eqAddr.contains("雅安市")) {
-                WordExporter(combinedResult11, combinedResult2, formattedTime, eqMagnitude, eqName, eqAddr, params);
-            } else {
-                WordExporter(combinedResult12, combinedResult1, formattedTime, eqMagnitude, eqName, eqAddr, params);
+                WordExporter(combinedResult11, combinedResult2, formattedTime, eqMagnitude,eqName,eqAddr,params);
+            }else{
+                WordExporter(combinedResult12, combinedResult1, formattedTime, eqMagnitude,eqName, eqAddr,params);
+            }
             }
         }
-    }
 
 
     //计算震中距离
@@ -975,8 +973,8 @@ public class SeismicTriggerService {
 
     }
 
-    private void WordExporter(String combinedResult1, String combinedResult2, String formattedTime, Double eqMagnitude, String eqName, String eqAddr, EqEventTriggerDTO params) throws IOException {
-        System.out.println("WordExporter : "+combinedResult1+combinedResult2+ formattedTime+eqMagnitude+eqName+ eqAddr+params);
+    private void WordExporter(String combinedResult1, String combinedResult2, String formattedTime, Double eqMagnitude,String eqName, String eqAddr,EqEventTriggerDTO params) throws IOException {
+
         // 创建一个 XWPFDocument 对象
         XWPFDocument document = new XWPFDocument();
         // 拆分成两个变量
@@ -1076,7 +1074,6 @@ public class SeismicTriggerService {
         contentRun.setText(combinedResult1);
         contentRun.setFontFamily("仿宋_GB2312");
         contentRun.setFontSize(16);  // 四号字体
-        System.out.println("XWPFParagraph combinedResult1: "+combinedResult1);
 
         // 创建第六行： 二、灾情评估
         XWPFParagraph sixParagraph = document.createParagraph();
@@ -1197,7 +1194,7 @@ public class SeismicTriggerService {
         }
 
         // 构造文件路径
-        String fileName = formattedTime + eqName + "发生" + eqMagnitude + "级地震（值班信息）.docx";
+        String fileName = formattedTime+ eqName + "发生" + eqMagnitude + "级地震（值班信息）.docx";
 //        String filePath = "C:/Users/Smile/Desktop/" + fileName;
 //        String filePath = "D:/桌面夹/桌面/demo/" + fileName;
 //        String filePath = Constants.PROMOTION_DOWNLOAD_PATH +
@@ -1211,7 +1208,7 @@ public class SeismicTriggerService {
                 "/EqProduct/" + params.getEvent()
                 + "/1/本地产品/灾情报告/"
                 + fileName;
-        assessmentJueceService.saveAssessmentJuece(params, sourceFile, fileName);
+        assessmentJueceService.saveAssessmentJuece(params, sourceFile,fileName);
 
         // 设置页面边距
         setPageMargins(document, filePath);
@@ -1351,13 +1348,13 @@ public class SeismicTriggerService {
 
             String fileJsonstring = thirdPartyCommonApi.getSeismicEventGetYxcByGet(eventGetYxcDTO);
 
-            Double progress = getEventProgress(params.getEvent(), eqqueueId);
+            Double progress = getEventProgress(params.getEvent(),eqqueueId);
 
             while (progress < 10.00) {
 
                 Thread.sleep(4000);  // 9秒后重新请求
 
-                progress = getEventProgress(params.getEvent(), eqqueueId);
+                progress = getEventProgress(params.getEvent(),eqqueueId);
 
             }
             fileJsonstring = thirdPartyCommonApi.getSeismicEventGetYxcByGet(eventGetYxcDTO);
@@ -1402,13 +1399,13 @@ public class SeismicTriggerService {
 
             String seismicEventResultTown = thirdPartyCommonApi.getSeismicEventGetGetResultTownByGet(eqEventGetResultTownDTO);
 
-            Double progress = getEventProgress(params.getEvent(), eqqueueId);
+            Double progress = getEventProgress(params.getEvent(),eqqueueId);
 
             while (progress < 25.00) {
 
                 Thread.sleep(4000);  // 4秒后重新请求
 
-                progress = getEventProgress(params.getEvent(), eqqueueId);
+                progress = getEventProgress(params.getEvent(),eqqueueId);
 
             }
 
@@ -1523,7 +1520,7 @@ public class SeismicTriggerService {
             String[] provinceCity = administrativeDivisionalTools.getProvinceCityDistrict(eqAddr);
 
             // 记录解析结果
-            log.info("地址解析结果 -> 省: {}, 市: {}, 区/县: {},剩余地址", provinceCity[0], provinceCity[1], provinceCity[2], provinceCity[3]);
+            log.info("地址解析结果 -> 省: {}, 市: {}, 区/县: {},剩余地址", provinceCity[0], provinceCity[1], provinceCity[2],provinceCity[3]);
 
             EqList eqList = EqList.builder()
                     .eqid(resultEventGetPageVO.getEvent())
@@ -1604,9 +1601,9 @@ public class SeismicTriggerService {
      * @description: 根据Id查询这场评估结果的进度
      * @return: 返回批次进度
      */
-    public Double getEventProgress(String eqId, String eqqueueId) {
+    public Double getEventProgress(String eqId,String eqqueueId) {
 
-        AssessmentBatch processes = assessmentProcessesService.getSeismicAssessmentProcesses(eqId, eqqueueId);
+        AssessmentBatch processes = assessmentProcessesService.getSeismicAssessmentProcesses(eqId,eqqueueId);
         if (processes == null) {
             return null;
         }
