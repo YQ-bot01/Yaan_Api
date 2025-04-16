@@ -492,37 +492,29 @@ public class SismiceMergencyAssistanceService {
 
 
         List<YaanVillageAndCommunity> quantity = yaanVillageAndCommunityMapper.selectList(null);
-
-
         Map<String, Double> villageAndCommunityDistances = new LinkedHashMap<>();
-
         // 获取所有村（社区）的户数（风普）和常住人口（风普），并一一对应存储
         List<Map<String, Object>> data = new ArrayList<>();
         for (YaanVillageAndCommunity villageAndCommunity : quantity) {
-
-
             Geometry geom = villageAndCommunity.getGeom();
             if (geom != null && geom instanceof Point) {
                 // 获取政府县区的经纬度
                 Point villageAndCommunityPoint = (Point) geom;
                 double villageAndCommunityLat = villageAndCommunityPoint.getY(); // 纬度
                 double villageAndCommunityLon = villageAndCommunityPoint.getX(); // 经度
-
                 // 计算震中到县区点的距离（单位：米）
                 double distanceToCountyTown = calculateDistance(latitude, longitude, villageAndCommunityLat, villageAndCommunityLon);
-
                 // 存储县区名称及其震中距
-                villageAndCommunityDistances.put(villageAndCommunity.getVillageOrCommunity(), distanceToCountyTown);
+                villageAndCommunityDistances.put(villageAndCommunity.getStatisticsAreaCode(), distanceToCountyTown);
             }
 
 
             Map<String, Object> dataMap = new HashMap<>();
-            dataMap.put("villageOrCommunity", villageAndCommunity.getVillageOrCommunity()); // 村（社区）名称
+            dataMap.put("statisticsAreaCode", villageAndCommunity.getStatisticsAreaCode()); // 村（社区）名称
             dataMap.put("numberOfHouseholdsOrFengpu", villageAndCommunity.getNumberOfHouseholdsOrFengpu()); // 户数
             dataMap.put("residentPopulationFengpu", villageAndCommunity.getResidentPopulationFengpu()); // 常住人口
             data.add(dataMap);
         }
-
         System.out.println("打印所有村（社区）的户数（风普）和常住人口（风普）前7个数据:" );
         // 打印前7个数据（如果数据不足7个，则打印全部）
         int seven = Math.min(7, data.size()); // 确保不会超出索引范围
@@ -535,7 +527,7 @@ public class SismiceMergencyAssistanceService {
 
         // 遍历计算每个乡镇的烈度
         for (Map.Entry<String, Double> entry : villageAndCommunityDistances.entrySet()) {
-            String townName = entry.getKey();  // 乡镇名称
+            String townCode = entry.getKey();  // 乡镇名称
             double distance = entry.getValue(); // 震中距（D）
 
             // 计算 X 的值
@@ -551,7 +543,7 @@ public class SismiceMergencyAssistanceService {
             intensity = Math.round(intensity);
 
             // 存入 Map
-            all.put(townName, intensity);
+            all.put(townCode, intensity);
         }
 
 
@@ -568,10 +560,10 @@ public class SismiceMergencyAssistanceService {
         double totalHouseholdsAbove6 = data.stream()
                 .filter(map -> {
                     // 获取当前乡镇的名称
-                    String villageOrCommunity = (String) map.get("villageOrCommunity");
+                    String statisticsAreaCode = (String) map.get("statisticsAreaCode");
 
                     // 获取该乡镇的烈度
-                    Double intensity = all.get(villageOrCommunity);
+                    Double intensity = all.get(statisticsAreaCode);
 
                     // 确保烈度不为空，并且大于等于 6
                     return intensity != null && intensity >= 6;
@@ -605,10 +597,10 @@ public class SismiceMergencyAssistanceService {
         double totalPopulationAbove6 = data.stream()
                 .filter(map -> {
                     // 获取当前乡镇名称
-                    String villageOrCommunity = (String) map.get("villageOrCommunity");
+                    String statisticsAreaCode = (String) map.get("statisticsAreaCode");
 
                     // 获取该乡镇的烈度
-                    Double intensity = all.get(villageOrCommunity);
+                    Double intensity = all.get(statisticsAreaCode);
 
                     // 确保烈度不为空，并且大于等于 6
                     return intensity != null && intensity >= 6;
@@ -640,18 +632,14 @@ public class SismiceMergencyAssistanceService {
         long numberOfCommunityAbove6 = data.stream()
                 .filter(map -> {
                     // 获取当前村（社区）的名称
-                    String villageOrCommunity = (String) map.get("villageOrCommunity");
-
+                    String statisticsAreaCode = (String) map.get("statisticsAreaCode");
                     // 获取该村（社区）的烈度
-                    Double intensity = all.get(villageOrCommunity);
-
+                    Double intensity = all.get(statisticsAreaCode);
                     // 确保烈度不为空，并且大于等于 6
                     return intensity != null && intensity >= 6;
                 })
                 .count();
-
         System.out.println("6 度以上的村（社区）数量：" + numberOfCommunityAbove6);   //K19
-
 
 
         // 生成 communityStatement
