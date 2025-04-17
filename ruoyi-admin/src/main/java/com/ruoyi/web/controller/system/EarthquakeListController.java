@@ -4,6 +4,7 @@ package com.ruoyi.web.controller.system;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.system.domain.dto.EqFormDto;
 import com.ruoyi.system.domain.dto.GeometryDTO;
 import com.ruoyi.system.domain.dto.ResultEqListDTO;
@@ -149,15 +150,25 @@ public class EarthquakeListController {
     @GetMapping("/queryEqList")
     public List<EqList> queryEqList(@RequestParam(value = "queryValue", required = false) String queryValue) {
         System.out.println(queryValue);
-        LambdaQueryWrapper<EqList> QueryWrapper = new LambdaQueryWrapper<>();
-        QueryWrapper.like(EqList::getEarthquakeName, queryValue)
-                .or().like(EqList::getMagnitude, queryValue)
-                .or().like(EqList::getDepth, queryValue)
-                .or().apply("ST_AsText(geom) LIKE {0}", "%" + queryValue + "%") // 使用 ST_AsText 转换 geom
-                .or().apply("to_char(occurrence_time, 'YYYY-MM-DD HH24:MI:SS') LIKE {0}", "%" + queryValue + "%")
-                .orderByDesc(EqList::getOccurrenceTime);
-        return eqListService.list(QueryWrapper);
+        LambdaQueryWrapper<EqList> queryWrapper = new LambdaQueryWrapper<>();
+        // 全局条件
+        queryWrapper.eq(EqList::getIsDeleted, 0);
+
+        // 模糊搜索条件封装到嵌套语句中，避免 or 冲掉 eq 条件
+        if (StringUtils.isNotBlank(queryValue)) {
+            queryWrapper.and(w -> w
+                    .like(EqList::getEarthquakeName, queryValue)
+                    .or().like(EqList::getMagnitude, queryValue)
+                    .or().like(EqList::getDepth, queryValue)
+                    .or().apply("ST_AsText(geom) LIKE {0}", "%" + queryValue + "%")
+                    .or().apply("to_char(occurrence_time, 'YYYY-MM-DD HH24:MI:SS') LIKE {0}", "%" + queryValue + "%")
+            );
+        }
+
+        queryWrapper.orderByDesc(EqList::getOccurrenceTime);
+        return eqListService.list(queryWrapper);
     }
+
 
     public static OffsetDateTime convertToOffsetDateTime(String timeStr) {
         // 使用 ISO_DATE_TIME 来解析带时区的时间字符串（包含 Z 表示 UTC）

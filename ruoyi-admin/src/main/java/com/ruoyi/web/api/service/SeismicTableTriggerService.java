@@ -19,10 +19,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.Date;
-import java.util.List;
+import java.util.*;
 
 
 /**
@@ -384,7 +381,7 @@ public class SeismicTableTriggerService {
                 }
             }
             // 生成返回的附近乡镇结果字符串
-            String fuJinTownResult = "震中距判断：震中位于" + nearestTown + "附近，";
+            String fuJinTownResult = "震中距判断：震中位于" + nearestTown + "附近。";
             System.out.println(fuJinTownResult);
             //*****************************************************
 
@@ -431,7 +428,7 @@ public class SeismicTableTriggerService {
                 // 计算后的最小距离（单位：公里）
                 minDistanceInKm = minBoundaryDistance;  // 转换为公里
                 // 生成返回的行政边界距离结果
-                String fuJinBoundaryResult = "距离雅安市边界约 " + String.format("%.1f", minDistanceInKm) + " 公里，";
+                String fuJinBoundaryResult = "震中距离雅安市边界约 " + String.format("%.1f", minDistanceInKm) + " 公里，";
                 System.out.println(fuJinBoundaryResult);
 
                 // 查询雅安市所有乡镇（yaan_villages表）
@@ -451,7 +448,7 @@ public class SeismicTableTriggerService {
                         double villageLon = villagePoint.getX(); // 经度
 
                         // 计算震中到乡镇点的距离（单位：米）
-                        double distanceToVillage =  calculateDistance(uploadLat, uploadLon, villageLat, villageLon);
+                        double distanceToVillage=  calculateDistance(uploadLat, uploadLon, villageLat, villageLon);
 
                         // 更新最小距离
                         if (distanceToVillage < minVillageDistance) {
@@ -462,7 +459,7 @@ public class SeismicTableTriggerService {
                 }
 
                 // 生成返回的乡镇距离结果
-                String fuJinVillageResult = "距离雅安市" + nearestVillage + "政府约" + String.format("%.1f", minVillageDistance) + "公里，";
+                String fuJinVillageResult = "震中距离雅安市" + nearestVillage + "政府约" + String.format("%.1f", minVillageDistance) + "公里，";
                 System.out.println(fuJinVillageResult);
 
                 // 查询雅安市政府相关的乡镇（yaan_county_town表）
@@ -512,7 +509,7 @@ public class SeismicTableTriggerService {
                 System.out.println(fuJinCountyTownResult);
 
                 // 合并所有字符串
-                combinedResult11 = result + fuJinTownResult  + fuJinBoundaryResult + fuJinVillageResult + fuJinCountyTownResult;
+                combinedResult11 = result + fuJinTownResult   + fuJinVillageResult + fuJinCountyTownResult;
                 System.out.println(combinedResult11);
 
 
@@ -529,7 +526,7 @@ public class SeismicTableTriggerService {
                     // 震级大于5.5时使用这个公式
                     intensity = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(0.1 + 24)) - 0.4;
                     intensity1 = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(minDistanceInKm + 24)) - 0.4;
-                    intensity2 = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10( minVillageDistance + 24)) - 0.4;
+                    intensity2 = 7.3568 + 1.278 * eqMagnitude - (5.0655 * Math.log10(minVillageDistance + 24)) - 0.4;
 
                 } else {
                     // 震级小于或等于5.5时使用这个公式
@@ -585,10 +582,10 @@ public class SeismicTableTriggerService {
                         }
 
                         // 打印调试信息，查看烈度计算是否正确
-                        System.out.println("县镇: " + countyTown.getCountyTownName() + ", 计算烈度: " + CountyTownRoundedIntensity + ", roundedIntensity: " + roundedIntensity);
+                        System.out.println("县镇: " + countyTown.getCountyTownName() + ", 计算烈度: " + CountyTownRoundedIntensity + ", roundedIntensity: " + roundedIntensity2);
 
                         // 比较计算出的烈度与 roundedIntensity 是否相等
-                        if (CountyTownRoundedIntensity == roundedIntensity) {
+                        if (CountyTownRoundedIntensity == roundedIntensity2) {
                             // 如果烈度相等，将当前乡镇的名称添加到 CountyTown 字符串
                             if (CountyTown.length() > 0) {
                                 CountyTown.append("、");
@@ -622,10 +619,10 @@ public class SeismicTableTriggerService {
                         }
 
                         // 打印调试信息，查看烈度计算是否正确
-                        System.out.println("村庄: " + village.getVillagesName() + ", 计算烈度: " + VillageRoundedIntensity + ", roundedIntensity: " + roundedIntensity);
+                        System.out.println("村庄: " + village.getVillagesName() + ", 计算烈度: " + VillageRoundedIntensity + ", roundedIntensity: " + roundedIntensity2);
 
                         // 比较计算出的烈度与 roundedIntensity 是否相等
-                        if (VillageRoundedIntensity == roundedIntensity) {
+                        if (VillageRoundedIntensity == roundedIntensity2) {
                             // 如果烈度相等，将当前村庄的名称添加到 VillageNames 字符串
                             if (VillageNames.length() > 0) {
                                 VillageNames.append("、");
@@ -656,7 +653,7 @@ public class SeismicTableTriggerService {
 
                 // 如果最终结果为空，说明没有任何匹配项，输出 "无匹配乡镇或村庄"
                 if (finalResult.length() == 0) {
-                    finalResult.append("(无匹配乡镇或村庄)");
+                    finalResult.append("(无匹配县区或乡镇)");
                 }
 
                 // 输出最终的结果
@@ -665,38 +662,30 @@ public class SeismicTableTriggerService {
 
 
 
-                // 注：StringBuilder
                 StringBuilder zhuResult = new StringBuilder();
 
-                // 根据烈度生成描述
-                for (int i = 1; i <= roundedIntensity; i++) {
-                    zhuResult.append("地震烈度").append(i).append("度主要现象为：");
-                    if (i == 0 || i == 1) {
-                        zhuResult.append("仅仪器能记录到，人一般无感。");
-                    } else if (i == 2) {
-                        zhuResult.append("敏感的人在完全静止中有感。");
-                    } else if (i == 3) {
-                        zhuResult.append("室内少数静止中的人有感，悬挂物轻微摆动。");
-                    } else if (i == 4) {
-                        zhuResult.append("室内大多数人有感，悬挂物摆动，不稳定器皿作响。");
-                    } else if (i == 5) {
-                        zhuResult.append("室外大多数人有感，门窗作响，不稳定器物摇动或翻倒，个别房屋墙壁抹灰出现裂缝。");
-                    } else if (i == 6) {
-                        zhuResult.append("人站立不稳，家具移动，简陋棚舍损坏，个别房屋轻微破坏。");
-                    } else if (i == 7) {
-                        zhuResult.append("多数房屋轻微破坏，少数家具倾倒，单砖建筑损坏，地表出现裂缝及喷沙冒水。");
-                    } else if (i == 8) {
-                        zhuResult.append("房屋不同程度破坏，少数严重破坏，多数家具倾倒或移位，路基塌方，地下管道破裂。");
-                    } else if (i == 9) {
-                        zhuResult.append("大多数房屋严重破坏，少数倾倒，滑坡、塌方多见。");
-                    } else if (i == 10) {
-                        zhuResult.append("大多数房屋毁坏，道路毁坏，山石大量崩塌，水面大浪扑岸。");
-                    } else if (i == 11) {
-                        zhuResult.append("绝大多数房屋毁坏，路基堤岸大段崩毁，地表产生很大变化。");
-                    } else if (i == 12) {
-                        zhuResult.append("房屋几乎全部毁坏，地面剧烈变化，山河改观。");
+                // 注：主烈度（B20）
+                zhuResult.append("地震烈度").append(roundedIntensity2)
+                        .append("主要现象为：").append(getIntensityDescription(roundedIntensity2));
+
+                // 如果评定烈度（D20）不等于主烈度（B20）
+                if (roundedIntensity != roundedIntensity2) {
+                    if (eqAddr != null && eqAddr.contains("雅安市")) {
+                        // 雅安市，直接输出 D20
+                        zhuResult.append("地震烈度").append(roundedIntensity)
+                                .append("主要现象为：").append(getIntensityDescription(roundedIntensity));
+                    } else {
+                        // 不是雅安市，且 D20 ≠ F19 且 F19 ≠ B20
+                        if (roundedIntensity != roundedIntensity1 && roundedIntensity1 != roundedIntensity2) {
+                            zhuResult.append("地震烈度").append(roundedIntensity1)
+                                    .append("主要现象为：").append(getIntensityDescription(roundedIntensity1));
+                        }
+                        // 再输出 D20
+                        zhuResult.append("地震烈度").append(roundedIntensity)
+                                .append("主要现象为：").append(getIntensityDescription(roundedIntensity));
                     }
                 }
+
 
 
                 System.out.println(zhuResult.toString());
@@ -766,16 +755,16 @@ public class SeismicTableTriggerService {
                 }
 
                 // 计算后的最小距离（单位：公里）
-                double minDistanceInKm1 = minBoundaryDistance1;  // 转换为公里
+               minDistanceInKm = minBoundaryDistance1;  // 转换为公里
                 // 生成返回的行政边界距离结果
-                String fuJinBoundaryResult1 = "距离雅安市边界约 " + String.format("%.1f", minDistanceInKm1) + " 公里，";
+                String fuJinBoundaryResult1 = "震中距离雅安市边界约 " + String.format("%.1f", minDistanceInKm) + " 公里，";
                 System.out.println(fuJinBoundaryResult1);
 
                 // 查询雅安市所有乡镇（yaan_villages表）
                 List<YaanVillages> villageList1 = yaanVillagesMapper.selectList(null);
 
                 // 初始化最小距离
-                double minVillageDistance1 = Double.MAX_VALUE;
+                minVillageDistance = Double.MAX_VALUE;
                 String nearestVillage1 = "";
 
                 // 遍历所有乡镇，计算与上传经纬度的距离
@@ -788,20 +777,20 @@ public class SeismicTableTriggerService {
                         double villageLon = villagePoint.getX(); // 经度
 
                         // 计算震中到乡镇点的距离（单位：米）
-                        double distanceToVillage1 =  calculateDistance(uploadLat, uploadLon, villageLat, villageLon);
+                        double distanceToVillage2 =  calculateDistance(uploadLat, uploadLon, villageLat, villageLon);
 
                         // 计算震中到乡镇点的距离（单位：米）
 
                         // 更新最小距离
-                        if (distanceToVillage1 < minVillageDistance1) {
-                            minVillageDistance1 = distanceToVillage1;
+                        if (distanceToVillage2 < minVillageDistance) {
+                            minVillageDistance = distanceToVillage2;
                             nearestVillage1 = village.getVillagesName();  // 获取最近的乡镇名称
                         }
                     }
                 }
 
                 // 生成返回的乡镇距离结果
-                String fuJinVillageResult1 = "距离雅安市"+nearestVillage1+"政府约"+String.format("%.1f", minVillageDistance1) + "公里，";
+                String fuJinVillageResult1 = "距离雅安市"+nearestVillage1+"政府约"+String.format("%.1f", minVillageDistance) + "公里，";
                 System.out.println(fuJinVillageResult1);
 
                 // 查询雅安市政府相关的乡镇（yaan_county_town表）
@@ -890,7 +879,7 @@ public class SeismicTableTriggerService {
                 System.out.println(fuJinCityResult1);
 
                 // 合并所有字符串
-                combinedResult12 = result + fuJinTownResult + fuJinCityResult1 + fuJinBoundaryResult1 + fuJinVillageResult1 + fuJinCountyTownResult1;
+                combinedResult12 = result + fuJinTownResult + fuJinBoundaryResult1 + fuJinVillageResult1 +fuJinCityResult1 + fuJinCountyTownResult1;
                 System.out.println(combinedResult12);
 
                 System.out.println("101010101010");
@@ -962,15 +951,15 @@ public class SeismicTableTriggerService {
                     }
 
                     // 打印调试信息，查看烈度计算是否正确
-                    System.out.println("县镇: " + countyTown.getCountyTownName() + ", 计算烈度: " + CountyTownRoundedIntensity + ", roundedIntensity: " + roundedIntensity);
+                    System.out.println("县镇: " + countyTown.getCountyTownName() + ", 计算烈度: " + CountyTownRoundedIntensity + ", roundedIntensity: " + roundedIntensity2);
 
                     // 比较计算出的烈度与 roundedIntensity 是否相等
-                    if (CountyTownRoundedIntensity == roundedIntensity) {
+                    if (CountyTownRoundedIntensity == roundedIntensity2) {
                         // 如果烈度相等，将当前乡镇的名称添加到 CountyTown 字符串
                         if (CountyTown.length() > 0) {
                             CountyTown.append("、");
                         }
-                        CountyTown.append(countyTown.getCountyTownName()); // 将乡镇名称添加到结果中
+                        CountyTown.append(countyTown.getCountyTownName().substring(0, Math.min(3, countyTown.getCountyTownName().length())));// 将县区名称添加到结果中
                         countyTownsMatchCount++; // 增加匹配计数
                     }
                 }
@@ -1157,7 +1146,17 @@ public class SeismicTableTriggerService {
             }
             boolean allNoFeeling=false;
             // 检查每个 CountyTownResultX，并拼接
-            if (CountyTownResult1.toString().equals("无明显震感")&& CountyTownResult2.toString().equals("无明显震感")&& CountyTownResult3.toString().equals("无明显震感")&& CountyTownResult4.toString().equals("无明显震感")&& CountyTownResult5.toString().equals("无明显震感")) {
+            if (
+                    CountyTownResult1.toString().contains("汉源县") &&
+                            CountyTownResult1.toString().contains("荥经县") &&
+                            CountyTownResult1.toString().contains("天全县") &&
+                            CountyTownResult1.toString().contains("芦山县") &&
+                            CountyTownResult1.toString().contains("雨城区") &&
+                            CountyTownResult1.toString().contains("宝兴县") &&
+                            CountyTownResult1.toString().contains("名山区") &&
+                            CountyTownResult1.toString().contains("石棉县") &&
+                            CountyTownResult1.toString().contains("无明显震感")
+            ) {
                 allNoFeeling=true;
             }
             // 如果所有县镇结果都是 "无明显震感"，只保留 "我市无明显震感"
@@ -1197,10 +1196,10 @@ public class SeismicTableTriggerService {
                     if (VillageRoundedIntensity<0){
                         VillageRoundedIntensity=0;
                     }
-                    System.out.println("乡镇:"+village.getVillagesName()+" 烈度： "+VillageRoundedIntensity+"  比较烈度：  "+roundedIntensity);
+                    System.out.println("乡镇:"+village.getVillagesName()+" 烈度： "+VillageRoundedIntensity+"  比较烈度：  "+roundedIntensity2);
 
                     // 比较计算出的烈度与 roundedIntensity 是否相等
-                    if (VillageRoundedIntensity == roundedIntensity) {
+                    if (VillageRoundedIntensity == roundedIntensity2) {
                         // 如果烈度相等，将当前村庄的名称添加到 VillageNames 字符串
                         if (VillageNames.length() > 0) {
                             VillageNames.append("、");
@@ -1217,60 +1216,82 @@ public class SeismicTableTriggerService {
             // 如果所有乡镇和村庄的烈度都与 roundedIntensity 相等，则输出 "全境"
             if (countyTownsMatchCount == countyTownList.size() && villagesMatchCount == villageList.size()) {
                 finalResult.append("(主要涉及全境)。");
-            } else {
-                // 否则拼接符合条件的乡镇和村庄名称
+            }  else {
+                // 否则拼接符合条件的县区和乡镇名称
                 if (CountyTown.length() > 0) {
                     finalResult.append(CountyTown);
                 }
-                if (VillageNames.length() > 0) {
-                    if (finalResult.length() > 0) {
-                        finalResult.append("、");
-                    }
+                else
+                {
                     finalResult.append(VillageNames);
                 }
             }
 
             // 如果最终结果为空，说明没有任何匹配项，输出 "无匹配乡镇或村庄"
             if (finalResult.length() == 0) {
-                finalResult.append("(无匹配乡镇或村庄)。");
+                finalResult.append("(无匹配县区或乡镇)。");
             }
 
             // 输出最终的结果
             System.out.println(finalResult);
 
 
-            // 注：StringBuilder
             StringBuilder zhuResult = new StringBuilder();
 
-            // 根据烈度生成描述
-            for (int i = 1; i <= roundedIntensity; i++) {
-                zhuResult.append("地震烈度").append(i).append("度主要现象为：");
-                if (i == 0 || i == 1) {
-                    zhuResult.append("仅仪器能记录到，人一般无感。");
-                } else if (i == 2) {
-                    zhuResult.append("敏感的人在完全静止中有感。");
-                } else if (i == 3) {
-                    zhuResult.append("室内少数静止中的人有感，悬挂物轻微摆动。");
-                } else if (i == 4) {
-                    zhuResult.append("室内大多数人有感，悬挂物摆动，不稳定器皿作响。");
-                } else if (i == 5) {
-                    zhuResult.append("室外大多数人有感，门窗作响，不稳定器物摇动或翻倒，个别房屋墙壁抹灰出现裂缝。");
-                } else if (i == 6) {
-                    zhuResult.append("人站立不稳，家具移动，简陋棚舍损坏，个别房屋轻微破坏。");
-                } else if (i == 7) {
-                    zhuResult.append("多数房屋轻微破坏，少数家具倾倒，单砖建筑损坏，地表出现裂缝及喷沙冒水。");
-                } else if (i == 8) {
-                    zhuResult.append("房屋不同程度破坏，少数严重破坏，多数家具倾倒或移位，路基塌方，地下管道破裂。");
-                } else if (i == 9) {
-                    zhuResult.append("大多数房屋严重破坏，少数倾倒，滑坡、塌方多见。");
-                } else if (i == 10) {
-                    zhuResult.append("大多数房屋毁坏，道路毁坏，山石大量崩塌，水面大浪扑岸。");
-                } else if (i == 11) {
-                    zhuResult.append("绝大多数房屋毁坏，路基堤岸大段崩毁，地表产生很大变化。");
-                } else if (i == 12) {
-                    zhuResult.append("房屋几乎全部毁坏，地面剧烈变化，山河改观。");
+            // 注：主烈度（B20）
+            zhuResult.append("地震烈度").append(roundedIntensity2)
+                    .append("主要现象为：").append(getIntensityDescription(roundedIntensity2));
+
+            // 如果评定烈度（D20）不等于主烈度（B20）
+            if (roundedIntensity != roundedIntensity2) {
+                if (eqAddr != null && eqAddr.contains("雅安市")) {
+                    // 雅安市，直接输出 D20
+                    zhuResult.append("地震烈度").append(roundedIntensity)
+                            .append("主要现象为：").append(getIntensityDescription(roundedIntensity));
+                } else {
+                    // 不是雅安市，且 D20 ≠ F19 且 F19 ≠ B20
+                    if (roundedIntensity != roundedIntensity1 && roundedIntensity1 != roundedIntensity2) {
+                        zhuResult.append("地震烈度").append(roundedIntensity1)
+                                .append("主要现象为：").append(getIntensityDescription(roundedIntensity1));
+                    }
+                    // 再输出 D20
+                    zhuResult.append("地震烈度").append(roundedIntensity)
+                            .append("主要现象为：").append(getIntensityDescription(roundedIntensity));
                 }
             }
+
+
+
+
+//            // 根据烈度生成描述
+//            for (int i = 1; i <= roundedIntensity; i++) {
+//                zhuResult.append("地震烈度").append(i).append("度主要现象为：");
+//                if (i == 0 || i == 1) {
+//                    zhuResult.append("仅仪器能记录到，人一般无感。");
+//                } else if (i == 2) {
+//                    zhuResult.append("敏感的人在完全静止中有感。");
+//                } else if (i == 3) {
+//                    zhuResult.append("室内少数静止中的人有感，悬挂物轻微摆动。");
+//                } else if (i == 4) {
+//                    zhuResult.append("室内大多数人有感，悬挂物摆动，不稳定器皿作响。");
+//                } else if (i == 5) {
+//                    zhuResult.append("室外大多数人有感，门窗作响，不稳定器物摇动或翻倒，个别房屋墙壁抹灰出现裂缝。");
+//                } else if (i == 6) {
+//                    zhuResult.append("人站立不稳，家具移动，简陋棚舍损坏，个别房屋轻微破坏。");
+//                } else if (i == 7) {
+//                    zhuResult.append("多数房屋轻微破坏，少数家具倾倒，单砖建筑损坏，地表出现裂缝及喷沙冒水。");
+//                } else if (i == 8) {
+//                    zhuResult.append("房屋不同程度破坏，少数严重破坏，多数家具倾倒或移位，路基塌方，地下管道破裂。");
+//                } else if (i == 9) {
+//                    zhuResult.append("大多数房屋严重破坏，少数倾倒，滑坡、塌方多见。");
+//                } else if (i == 10) {
+//                    zhuResult.append("大多数房屋毁坏，道路毁坏，山石大量崩塌，水面大浪扑岸。");
+//                } else if (i == 11) {
+//                    zhuResult.append("绝大多数房屋毁坏，路基堤岸大段崩毁，地表产生很大变化。");
+//                } else if (i == 12) {
+//                    zhuResult.append("房屋几乎全部毁坏，地面剧烈变化，山河改观。");
+//                }
+//            }
 
             // 最后打印结果
             System.out.println(zhuResult.toString());
@@ -1292,7 +1313,7 @@ public class SeismicTableTriggerService {
             String villagesName = new String();
 
             // 判断 finalResult 是否包含特定内容
-            if (finalResult.toString().contains("无匹配乡镇或村庄") || finalResult.toString().contains("主要涉及全境")) {
+            if (finalResult.toString().contains("无匹配县区或乡镇") || finalResult.toString().contains("主要涉及全境")) {
                 // 如果包含 "无匹配乡镇或村庄" 或 "主要涉及全境"，直接打印无匹配乡镇或村庄
                 System.out.println(finalResult.toString());
                 villagesName = finalResult.toString();
@@ -1320,6 +1341,25 @@ public class SeismicTableTriggerService {
 
 
     }
+
+    public String getIntensityDescription(int intensity) {
+        switch (intensity) {
+            case 1: return "仅仪器能记录到，人一般无感。";
+            case 2: return "敏感的人在完全静止中有感。";
+            case 3: return "室内少数静止中的人有感，悬挂物轻微摆动。";
+            case 4: return "室内大多数人有感，悬挂物摆动，不稳定器皿作响。";
+            case 5: return "室外大多数人有感，门窗作响，不稳定器物摇动或翻倒，个别房屋墙壁抹灰出现裂缝。";
+            case 6: return "人站立不稳，家具移动，简陋棚舍损坏，个别房屋轻微破坏。";
+            case 7: return "多数房屋轻微破坏，少数家具倾倒，单砖建筑损坏，地表出现裂缝及喷沙冒水。";
+            case 8: return "房屋不同程度破坏，少数严重破坏，多数家具倾倒或移位，路基塌方，地下管道破裂。";
+            case 9: return "大多数房屋严重破坏，少数倾倒，滑坡、塌方多见。";
+            case 10: return "大多数房屋毁坏，道路毁坏，山石大量崩塌，水面大浪扑岸。";
+            case 11: return "绝大多数房屋毁坏，路基堤岸大段崩毁，地表产生很大变化。";
+            case 12: return "房屋几乎全部毁坏，地面剧烈变化，山河改观。";
+            default: return "无有效描述。";
+        }
+    }
+
     private double calculateDistance(double lat1, double lon1, double lat2, double lon2) {
         final double R = 6371; // 地球半径，单位：公里
 
@@ -1402,7 +1442,7 @@ public class SeismicTableTriggerService {
         Date date = originalFormat.parse(formattedTime);
         // 格式化为目标格式并存入 currentFormattedTime
         String currentFormattedTime = targetFormat.format(date);
-        thirdRun.setText("雅安市应急管理局" + "          " + currentFormattedTime);  // 10个空格 + formattedTime
+        thirdRun.setText("雅安市应急管理局" + "                    " + currentFormattedTime);  // 10个空格 + formattedTime
         thirdRun.setFontFamily("仿宋_GB2312"); // 仿宋_GB2312
         thirdRun.setFontSize(16); // 三号字体
 
@@ -1439,15 +1479,15 @@ public class SeismicTableTriggerService {
         fourthRun.setFontFamily("方正小标宋简体"); // 设置字体为仿宋_GB2312
         fourthRun.setFontSize(22); // 设置字体大小为二号（22号字体）
 
-        // 创建（辅助决策信息一）行
-        XWPFParagraph Paragraph5 = document.createParagraph();
-        fourthParagraph.setAlignment(ParagraphAlignment.CENTER); // 设置居中对齐
+        // 创建第五行：（辅助决策信息一）
+        XWPFParagraph fifthBefore =  document.createParagraph(); // 创建新的段落
+        fifthBefore.setAlignment(ParagraphAlignment.CENTER); // 设置居中对齐
         // 创建运行并插入文本
-        XWPFRun Run5 = fourthParagraph.createRun();
+        XWPFRun fifthRunBefore = fifthBefore.createRun();
         // 设置文本内容
-        Run5.setText("（辅助决策信息一）");
-        Run5.setFontFamily("方正小标宋简体"); // 设置字体为仿宋_GB2312
-        Run5.setFontSize(22); // 设置字体大小为二号（22号字体）
+        fifthRunBefore.setText("（辅助决策信息一）");
+        fifthRunBefore.setFontFamily("方正小标宋简体"); // 设置字体为方正小标宋简体
+        fifthRunBefore.setFontSize(22); // 设置字体大小为二号（22号字体）
 
         // 创建第五行：一、震情情况
         XWPFParagraph fifthParagraph = document.createParagraph();
