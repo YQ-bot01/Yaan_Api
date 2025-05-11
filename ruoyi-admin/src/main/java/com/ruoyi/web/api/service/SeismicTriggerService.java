@@ -135,6 +135,12 @@ public class SeismicTriggerService {
             // 数据插入到第三方数据库成功后，插入到本地数据库
             getWithSave(params, eqqueueId);
 
+            // 异步进行地震影响场灾损评估
+            handleSeismicYxcEventAssessment(params, eqqueueId);
+
+            // 异步进行乡镇级评估
+            handleTownLevelAssessment(params, eqqueueId);
+
             //异步获取辅助决策报告值班表
             handleAssessmentReportAssessment(params);
 
@@ -144,11 +150,6 @@ public class SeismicTriggerService {
             // 调用 file 方法--异步获取辅助决策（二）报告结果
             sismiceMergencyAssistanceService.file(params);
 
-            // 异步进行地震影响场灾损评估
-            handleSeismicYxcEventAssessment(params, eqqueueId);
-
-            // 异步进行乡镇级评估
-            handleTownLevelAssessment(params, eqqueueId);
             // 检查评估结果的数据是否成功
             retrySaving(params, eqqueueId);
 
@@ -192,7 +193,7 @@ public class SeismicTriggerService {
 
         // 格式化 Date 对象为目标格式的字符串
         String formattedTime = outputFormat.format(parsedDate);
-        String result = String.format("中国地震台网正式(CC)测定：%s在%s（北纬%.2f度，东经%.2f度）发生%.1f级地震，震源深度%.1f公里。", formattedTime, eqAddr, latitude, longitude, eqMagnitude, eqDepth);
+        String result = String.format("中国地震台网正式测定：%s在%s（北纬%.2f度，东经%.2f度）发生%.1f级地震，震源深度%.1f公里。", formattedTime, eqAddr, latitude, longitude, eqMagnitude, eqDepth);
         System.out.println(result);
         //震中附近乡镇计算
         if (eqName.contains("四川")) {
@@ -326,6 +327,8 @@ public class SeismicTriggerService {
                 // 特殊的政府乡镇距离变量
                 double yaanCityGovDistance = Double.MAX_VALUE;
                 double sichuanProvGovDistance = Double.MAX_VALUE;
+                double yaanMinCountyTownDistance=0;
+                String yaanNearestCountyTown="";
 
                 // 遍历所有政府相关的乡镇，计算与上传经纬度的距离
                 for (YaanCountyTown countyTown : countyTownList) {
@@ -350,13 +353,24 @@ public class SeismicTriggerService {
                             if (distanceToCountyTown < minCountyTownDistance) {
                                 minCountyTownDistance = distanceToCountyTown;
                                 nearestCountyTown = countyTown.getCountyTownName(); // 获取最近的政府乡镇名称
+                                String prefix = nearestCountyTown.length() >= 3 ? nearestCountyTown.substring(0, 3) : nearestCountyTown;
+                                if (eqAddr.contains(prefix)) {
+                                    yaanMinCountyTownDistance=distanceToCountyTown;
+                                    yaanNearestCountyTown = countyTown.getCountyTownName();
+                                }
                             }
                         }
                     }
                 }
-
+                //如果eqAddr包含nearestCountyTown取前三个字，那就展示xxxx
+                String prefix1 = nearestCountyTown.length() >= 3 ? nearestCountyTown.substring(0, 3) : nearestCountyTown;
+                String fuJinCountyTownResult;
+                if (!eqAddr.contains(prefix1)) {
+                    fuJinCountyTownResult= String.format("距离雅安市" + yaanNearestCountyTown +"约%.1f公里,距离雅安市" + nearestCountyTown + "约%.1f公里，距离雅安市政府约%.1f公里，距离四川省政府约%.1f公里。",yaanMinCountyTownDistance,minCountyTownDistance, yaanCityGovDistance, sichuanProvGovDistance);
+                }else {
+                    fuJinCountyTownResult= String.format("距离雅安市" + nearestCountyTown + "约%.1f公里，距离雅安市政府约%.1f公里，距离四川省政府约%.1f公里。", minCountyTownDistance, yaanCityGovDistance, sichuanProvGovDistance);
+                }
                 // 生成最终输出文字
-                String fuJinCountyTownResult = String.format("距离雅安市" + nearestCountyTown + "约%.1f公里，距离雅安市政府约%.1f公里，距离四川省政府约%.1f公里。", minCountyTownDistance, yaanCityGovDistance, sichuanProvGovDistance);
                 // 生成返回的政府乡镇距离结果
                 System.out.println(fuJinCountyTownResult);
 
@@ -518,7 +532,7 @@ public class SeismicTriggerService {
 
                     // 合并所有字符串
                     combinedResult12 =result+fuJinTownResult+ fuJinBoundaryResult1 + fuJinVillageResult1 + fuJinCityResult1 + fuJinCountyTownResult1;
-                    System.out.println(combinedResult12);
+                    System.out.println("1112211212"+combinedResult12);
                 }
 
 
@@ -742,28 +756,12 @@ public class SeismicTriggerService {
 
                 // 拼接到FinalCountyTown
                 // 检查是否有任何结果非“无”或“无明显震感”
-                if (!CountyTownResult1.toString().contains("没有")) {
+                if (!CountyTownResult5.toString().contains("没有")) {
                     if (isFirst) {
                         FinalCountyTown.append("我市");
                         isFirst = false; // 只在第一次拼接时添加"我市"
                     }
-                    FinalCountyTown.append(CountyTownResult1).append("，");
-                }
-
-                if (!CountyTownResult2.toString().contains("没有")) {
-                    if (isFirst) {
-                        FinalCountyTown.append("我市");
-                        isFirst = false;
-                    }
-                    FinalCountyTown.append(CountyTownResult2).append("，");
-                }
-
-                if (!CountyTownResult3.toString().contains("没有")) {
-                    if (isFirst) {
-                        FinalCountyTown.append("我市");
-                        isFirst = false;
-                    }
-                    FinalCountyTown.append(CountyTownResult3).append("，");
+                    FinalCountyTown.append(CountyTownResult5).append("，");
                 }
 
                 if (!CountyTownResult4.toString().contains("没有")) {
@@ -774,12 +772,28 @@ public class SeismicTriggerService {
                     FinalCountyTown.append(CountyTownResult4).append("，");
                 }
 
-                if (!CountyTownResult5.toString().contains("没有")) {
+                if (!CountyTownResult3.toString().contains("没有")) {
                     if (isFirst) {
                         FinalCountyTown.append("我市");
                         isFirst = false;
                     }
-                    FinalCountyTown.append(CountyTownResult5).append("，");
+                    FinalCountyTown.append(CountyTownResult3).append("，");
+                }
+
+                if (!CountyTownResult2.toString().contains("没有")) {
+                    if (isFirst) {
+                        FinalCountyTown.append("我市");
+                        isFirst = false;
+                    }
+                    FinalCountyTown.append(CountyTownResult2).append("，");
+                }
+
+                if (!CountyTownResult1.toString().contains("没有")) {
+                    if (isFirst) {
+                        FinalCountyTown.append("我市");
+                        isFirst = false;
+                    }
+                    FinalCountyTown.append(CountyTownResult1).append("，");
                 }
                 boolean allNoFeeling=false;
                 // 检查每个 CountyTownResultX，并拼接
@@ -944,11 +958,11 @@ public class SeismicTriggerService {
                 System.out.println(combinedResult1);
                 String combinedResult2 = "初步估算，" + roundedIntensityResult  + roundedIntensityResult2 + villagesName + countyTown;
                 System.out.println(combinedResult2);
-            if (eqAddr.contains("雅安市")) {
+                if (eqAddr.contains("雅安市")) {
                 WordExporter(combinedResult11, combinedResult2, formattedTime, eqMagnitude,eqName,eqAddr,params);
-            }else{
+                 }else{
                 WordExporter(combinedResult12, combinedResult1, formattedTime, eqMagnitude,eqName, eqAddr,params);
-            }
+                }
             }
         }
 
@@ -981,6 +995,7 @@ public class SeismicTriggerService {
 
     private void WordExporter(String combinedResult1, String combinedResult2, String formattedTime, Double eqMagnitude,String eqName, String eqAddr,EqEventTriggerDTO params) throws IOException {
 
+        System.out.println("开始写word文档"+eqAddr+combinedResult1+combinedResult2);
         // 创建一个 XWPFDocument 对象
         XWPFDocument document = new XWPFDocument();
         // 拆分成两个变量

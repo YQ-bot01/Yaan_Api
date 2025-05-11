@@ -107,16 +107,16 @@ spring:
 #MQTT客户端
 publish:
   mqtt:
-#    host: tcp://49.233.206.13:1883
-#    clientId: mqtt_publish
-#    options:
-#      userName: hitesh
-#      password: zhangsan
-    host: tcp://154.8.204.167:21883
-    clientId: 9897b507fe0143d6a0d05517781bbc7f
+    host: tcp://49.233.206.13:1883
+    clientId: mqtt_publish
     options:
-      username: 8099H9XE
-      password: 4OUWTTWN
+      userName: hitesh
+      password: zhangsan
+#    host: tcp://154.8.204.167:21883
+#    clientId: 9897b507fe0143d6a0d05517781bbc7f
+#    options:
+#      username: 8099H9XE
+#      password: 4OUWTTWN
       # 这里表示会话不过期
       cleanSession: false
       # 配置一个默认的主题，加载时不会用到，只能在需要时手动提取

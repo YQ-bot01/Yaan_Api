@@ -43,7 +43,7 @@ public class TokenService
 
     // 令牌有效期（默认30分钟）
     @Value("${token.expireTime}")
-    private int expireTime;
+    private final int expireTime = 180;
 
     protected static final long MILLIS_SECOND = 1000;
 

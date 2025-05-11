@@ -515,11 +515,11 @@ public class SismiceMergencyAssistanceService {
             dataMap.put("residentPopulationFengpu", villageAndCommunity.getResidentPopulationFengpu()); // 常住人口
             data.add(dataMap);
         }
-        System.out.println("打印所有村（社区）的户数（风普）和常住人口（风普）前7个数据:" );
+        System.out.println("打印所有村（社区）的户数（风普）和常住人口（风普）前7个数据:");
         // 打印前7个数据（如果数据不足7个，则打印全部）
         int seven = Math.min(7, data.size()); // 确保不会超出索引范围
         for (int i = 0; i < seven; i++) {
-            System.out.println("第"+i+"个："+data.get(i));
+            System.out.println("第" + i + "个：" + data.get(i));
         }
 
         // 存储乡镇名称、震中距和计算后的烈度
@@ -581,7 +581,6 @@ public class SismiceMergencyAssistanceService {
         System.out.println("6 度以上的总户数：" + totalHouseholdsAbove6);  //L19
 
 
-
         // 格式化输出
         String formattedHouseholds;
         if (totalHouseholdsAbove6 > 10000) {
@@ -624,8 +623,6 @@ public class SismiceMergencyAssistanceService {
         }
 
         System.out.println("格式后 6 度以上的常住人口：" + formattedPopulation);  //O19
-
-
 
 
         // 计算 6 度以上（包含 6 度）的村（社区）数量
@@ -764,13 +761,13 @@ public class SismiceMergencyAssistanceService {
         System.out.println("****总经济损失：" + totalEconomicLossTwo + " 亿元****");
         System.out.println("****总建筑破坏面积：" + totalBuildingDamage + " 万平方米****");
         // 计算总建筑破坏面积（平方公里）
-        BigDecimal totalBuildingDamageTwo = totalBuildingDamage.divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP);
+//        BigDecimal totalBuildingDamageTwo = totalBuildingDamage.divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP);
 
-        System.out.println("****总建筑破坏面积：" + totalBuildingDamageTwo + " 平方公里****");
+        System.out.println("****总建筑破坏面积：" + totalBuildingDamage + " 万平方米****");
 
 
         // 生成结果字符串
-        String fuJinTownResult = generateResultString(totalDeath, injury, totalEconomicLossTwo.doubleValue(), totalBuildingDamageTwo.doubleValue());
+        String fuJinTownResult = generateResultString(totalDeath, injury, totalEconomicLossTwo.doubleValue(), totalBuildingDamage.doubleValue());
 
         System.out.println(fuJinTownResult);
 
@@ -1792,7 +1789,7 @@ public class SismiceMergencyAssistanceService {
         String combinedResult1 = result + fuJinTownResult + panduan + jianyi + cuoshi;
         System.out.println("合并字段完成：" + combinedResult1);
         System.out.println("-----------------------------将要开始进行书写word文档阶段-----------------------");
-        WordExporter(title, result, fuJinTownResult, panduan, jianyi, cuoshi, formattedTime,eqAddr ,eqName, eqMagnitude, params);
+        WordExporter(title, result, fuJinTownResult, panduan, jianyi, cuoshi, formattedTime, eqAddr, eqName, eqMagnitude, params);
     }
 
 
@@ -1832,33 +1829,33 @@ public class SismiceMergencyAssistanceService {
         // 处理死亡人数
         String deathResult = "死亡X～X（按±30%浮动）人";
         if (totalDeath > 0) {
-//            int lowerDeath = (int) Math.round(totalDeath * 0.7); // 下限：-30%
-//            int upperDeath = (int) Math.round(totalDeath * 1.3); // 上限：+30%
-            deathResult = "死亡" + totalDeath + "（按±30%浮动）人";
+            int lowerDeath = (int) Math.round(totalDeath * 0.7); // 下限：-30%
+            int upperDeath = (int) Math.round(totalDeath * 1.3); // 上限：+30%
+            deathResult = "死亡" + lowerDeath + "-" + upperDeath + "（按±30%浮动）人";
         }
 
         // 处理死亡人数
         String injuryResult = "重伤X～X（按±30%浮动）人";
         if (injury > 0) {
-//            int lowerInjury = (int) Math.round(injury * 0.7); // 下限：-30%
-//            int upperInjury = (int) Math.round(injury * 1.3); // 上限：+30%
+            int lowerInjury = (int) Math.round(injury * 0.7); // 下限：-30%
+            int upperInjury = (int) Math.round(injury * 1.3); // 上限：+30%
             injuryResult = "受伤" + injury + "（按±30%浮动）人";
         }
 
         // 处理建筑破坏面积
         String buildingDamageResult = "房屋损毁X～X（按±30%浮动）间";
         if (totalBuildingDamage > 0) {
-//            double lowerBuildingDamage = Math.round(totalBuildingDamage * 0.7 * 100) / 100.0; // 下限：-30%，保留两位小数
-//            double upperBuildingDamage = Math.round(totalBuildingDamage * 1.3 * 100) / 100.0; // 上限：+30%，保留两位小数/
-            buildingDamageResult = "总建筑破坏面积" + totalBuildingDamage + "（按±30%浮动）平方公里";
+            double lowerBuildingDamage = Math.round(totalBuildingDamage * 0.7); // 下限：-30%，保留两位小数
+            double upperBuildingDamage = Math.round(totalBuildingDamage * 1.3); // 上限：+30%，保留两位小数/
+            buildingDamageResult = "总建筑破坏面积" + lowerBuildingDamage + "-" + upperBuildingDamage + "（按±30%浮动）万平方米";
         }
 
         // 处理经济损失
         String economicLossResult = "直接经济损失X～X亿元（按±30%浮动）";
         if (totalEconomicLoss > 0) {
-//            double lowerEconomicLoss = Math.round(totalEconomicLoss * 0.7 * 100) / 100.0; // 下限：-30%，保留两位小数
-//            double upperEconomicLoss = Math.round(totalEconomicLoss * 1.3 * 100) / 100.0; // 上限：+30%，保留两位小数
-            economicLossResult = "直接经济损失" + totalEconomicLoss + "亿元（按±30%浮动）";
+            double lowerEconomicLoss = Math.round(totalEconomicLoss * 0.7 * 100) / 100.0; // 下限：-30%，保留两位小数
+            double upperEconomicLoss = Math.round(totalEconomicLoss * 1.3 * 100) / 100.0; // 上限：+30%，保留两位小数
+            economicLossResult = "直接经济损失" + lowerEconomicLoss + "-" + upperEconomicLoss + "亿元（按±30%浮动）";
         }
 
         // 拼接最终结果
@@ -2362,7 +2359,7 @@ public class SismiceMergencyAssistanceService {
     }
 
     //设置样式，生成文档
-    private void WordExporter(String title, String result, String fuJinTownResult, String panduan, String jianyi, String cuoshi, String formattedTime,String eqAddr, String eqName, Double eqMagnitude, EqEventTriggerDTO params) throws IOException {
+    private void WordExporter(String title, String result, String fuJinTownResult, String panduan, String jianyi, String cuoshi, String formattedTime, String eqAddr, String eqName, Double eqMagnitude, EqEventTriggerDTO params) throws IOException {
 
 
         System.out.println("开始写word文档");
@@ -2856,7 +2853,7 @@ public class SismiceMergencyAssistanceService {
         assessmentJueceService.saveAssessmentJuece(params, sourceFile, fileName);
 
         // 设置页面边距
-        setPageMargins(document,filePath);
+        setPageMargins(document, filePath);
 
         // 写入文件
         writeToDocument(document, filePath);
@@ -2864,7 +2861,7 @@ public class SismiceMergencyAssistanceService {
 
 
     //设置文件页边距，纸张大小
-    public void setPageMargins(XWPFDocument document,String filePath) throws IOException {
+    public void setPageMargins(XWPFDocument document, String filePath) throws IOException {
         // 获取页面属性
         CTSectPr sectPr = document.getDocument().getBody().addNewSectPr();
         CTPageMar pageMar = sectPr.addNewPgMar();

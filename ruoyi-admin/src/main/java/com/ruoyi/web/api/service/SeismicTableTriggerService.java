@@ -78,7 +78,7 @@ public class SeismicTableTriggerService {
         // 格式化 Date 对象为目标格式的字符串
         String formattedTime = outputFormat.format(parsedDate);
         String result = String.format(
-                "中国地震台网正式(CC)测定：%s在%s（北纬%.2f度，东经%.2f度）发生%.1f级地震，震源深度%.1f公里。",
+                "中国地震台网正式测定：%s在%s（北纬%.2f度，东经%.2f度）发生%.1f级地震，震源深度%.1f公里。",
                 formattedTime, eqAddr, latitude, longitude, eqMagnitude, eqDepth
         );
         System.out.println(result);
@@ -467,10 +467,11 @@ public class SeismicTableTriggerService {
 
                 double minCountyTownDistance = Double.MAX_VALUE;
                 String nearestCountyTown = "";
-
                 // 特殊的政府乡镇距离变量
                 double yaanCityGovDistance = Double.MAX_VALUE;
                 double sichuanProvGovDistance = Double.MAX_VALUE;
+                double yaanMinCountyTownDistance=0;
+                String yaanNearestCountyTown="";
 
                 // 遍历所有政府相关的乡镇，计算与上传经纬度的距离
                 for (YaanCountyTown countyTown : countyTownList) {
@@ -483,7 +484,7 @@ public class SeismicTableTriggerService {
                         double countyTownLon = countyTownPoint.getX(); // 经度
 
                         // 计算震中到乡镇点的距离（单位：米）
-                        double distanceToCountyTown =  calculateDistance(uploadLat, uploadLon, countyTownLat, countyTownLon);
+                        double distanceToCountyTown = calculateDistance(uploadLat, uploadLon, countyTownLat, countyTownLon);
 
                         // 单独处理雅安市政府和四川省政府的情况
                         if ("雅安市政府".equals(countyTown.getCountyTownName())) {
@@ -495,16 +496,23 @@ public class SeismicTableTriggerService {
                             if (distanceToCountyTown < minCountyTownDistance) {
                                 minCountyTownDistance = distanceToCountyTown;
                                 nearestCountyTown = countyTown.getCountyTownName(); // 获取最近的政府乡镇名称
+                                String prefix = nearestCountyTown.length() >= 3 ? nearestCountyTown.substring(0, 3) : nearestCountyTown;
+                                if (eqAddr.contains(prefix)) {
+                                    yaanMinCountyTownDistance=distanceToCountyTown;
+                                    yaanNearestCountyTown = countyTown.getCountyTownName();
+                                }
                             }
                         }
                     }
                 }
-
-                // 生成最终输出文字
-                String fuJinCountyTownResult = String.format(
-                        "距离雅安市" + nearestCountyTown + "约%.1f公里，距离雅安市政府约%.1f公里，距离四川省政府约%.1f公里。",
-                        minCountyTownDistance, yaanCityGovDistance, sichuanProvGovDistance
-                );
+                //如果eqAddr包含nearestCountyTown取前三个字，那就展示xxxx
+                String prefix1 = nearestCountyTown.length() >= 3 ? nearestCountyTown.substring(0, 3) : nearestCountyTown;
+                String fuJinCountyTownResult;
+                if (!eqAddr.contains(prefix1)) {
+                    fuJinCountyTownResult= String.format("距离雅安市" + yaanNearestCountyTown +"约%.1f公里,距离雅安市" + nearestCountyTown + "约%.1f公里，距离雅安市政府约%.1f公里，距离四川省政府约%.1f公里。",yaanMinCountyTownDistance,minCountyTownDistance, yaanCityGovDistance, sichuanProvGovDistance);
+                }else {
+                    fuJinCountyTownResult= String.format("距离雅安市" + nearestCountyTown + "约%.1f公里，距离雅安市政府约%.1f公里，距离四川省政府约%.1f公里。", minCountyTownDistance, yaanCityGovDistance, sichuanProvGovDistance);
+                }
                 // 生成返回的政府乡镇距离结果
                 System.out.println(fuJinCountyTownResult);
 
@@ -1105,28 +1113,12 @@ public class SeismicTableTriggerService {
 
             // 拼接到FinalCountyTown
             // 检查是否有任何结果非“无”或“无明显震感”
-            if (!CountyTownResult1.toString().contains("没有")) {
+            if (!CountyTownResult5.toString().contains("没有")) {
                 if (isFirst) {
                     FinalCountyTown.append("我市");
                     isFirst = false; // 只在第一次拼接时添加"我市"
                 }
-                FinalCountyTown.append(CountyTownResult1).append("，");
-            }
-
-            if (!CountyTownResult2.toString().contains("没有")) {
-                if (isFirst) {
-                    FinalCountyTown.append("我市");
-                    isFirst = false;
-                }
-                FinalCountyTown.append(CountyTownResult2).append("，");
-            }
-
-            if (!CountyTownResult3.toString().contains("没有")) {
-                if (isFirst) {
-                    FinalCountyTown.append("我市");
-                    isFirst = false;
-                }
-                FinalCountyTown.append(CountyTownResult3).append("，");
+                FinalCountyTown.append(CountyTownResult5).append("，");
             }
 
             if (!CountyTownResult4.toString().contains("没有")) {
@@ -1137,12 +1129,28 @@ public class SeismicTableTriggerService {
                 FinalCountyTown.append(CountyTownResult4).append("，");
             }
 
-            if (!CountyTownResult5.toString().contains("没有")) {
+            if (!CountyTownResult3.toString().contains("没有")) {
                 if (isFirst) {
                     FinalCountyTown.append("我市");
                     isFirst = false;
                 }
-                FinalCountyTown.append(CountyTownResult5).append("，");
+                FinalCountyTown.append(CountyTownResult3).append("，");
+            }
+
+            if (!CountyTownResult2.toString().contains("没有")) {
+                if (isFirst) {
+                    FinalCountyTown.append("我市");
+                    isFirst = false;
+                }
+                FinalCountyTown.append(CountyTownResult2).append("，");
+            }
+
+            if (!CountyTownResult1.toString().contains("没有")) {
+                if (isFirst) {
+                    FinalCountyTown.append("我市");
+                    isFirst = false;
+                }
+                FinalCountyTown.append(CountyTownResult1).append("，");
             }
             boolean allNoFeeling=false;
             // 检查每个 CountyTownResultX，并拼接
@@ -1577,8 +1585,6 @@ public class SeismicTableTriggerService {
         fuJianRun2.setFontFamily("仿宋_GB2312");
         fuJianRun2.setFontSize(16);  // 三号字体
 
-        // 空1行
-        document.createParagraph();
 
         XWPFParagraph fuJianContent3 = document.createParagraph();
         fuJianContent3.setAlignment(ParagraphAlignment.BOTH);
@@ -1674,6 +1680,7 @@ public class SeismicTableTriggerService {
                     // 填充单元格的文本内容
                     runInsideTable.setText(rowData.get(j));
                 }
+                row.setHeight(600);
             }
         }
 
@@ -1759,6 +1766,7 @@ public class SeismicTableTriggerService {
                     // 填充单元格的文本内容
                     runInsideTable.setText(rowData.get(j));
                 }
+                row.setHeight(600);
             }
         }
 
