@@ -1839,7 +1839,7 @@ public class SismiceMergencyAssistanceService {
         if (injury > 0) {
             int lowerInjury = (int) Math.round(injury * 0.7); // 下限：-30%
             int upperInjury = (int) Math.round(injury * 1.3); // 上限：+30%
-            injuryResult = "受伤" + injury + "（按±30%浮动）人";
+            injuryResult = "受伤" + lowerInjury + "-" + upperInjury + "（按±30%浮动）人";
         }
 
         // 处理建筑破坏面积
