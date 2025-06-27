@@ -91,6 +91,7 @@ spring:
 #    password: yaangis@2024
     password: zhangsan
 #    password: 123456
+
     # 连接超时时间
     timeout: 10s
     lettuce:
