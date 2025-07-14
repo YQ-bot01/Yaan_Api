@@ -168,6 +168,7 @@ public class SysUserController extends BaseController
         return toAjax(userService.updateUser(user));
     }
 
+
     /**
      * 删除用户
      */
@@ -183,15 +184,24 @@ public class SysUserController extends BaseController
 
     /**
      * 重置密码
+     * 本人和超级管理员可以修改
      */
-    @PreAuthorize("@ss.hasPermi('system:user:resetPwd')")
+    @PreAuthorize(
+            "@ss.hasPermi('system:user:resetPwd') or " +
+                    "@ss.getUserId() == #user.userId"
+    )
     @Log(title = "用户管理", businessType = BusinessType.UPDATE)
     @PutMapping("/resetPwd")
     public AjaxResult resetPwd(@RequestBody SysUser user) {
-        userService.checkUserAllowed(user);
-        userService.checkUserDataScope(user.getUserId());
+        // 如果是普通用户改自己，跳过数据权限检查
+        boolean isSelf = SecurityUtils.getUserId().equals(user.getUserId());
+        if (!isSelf) {
+            userService.checkUserAllowed(user);
+            userService.checkUserDataScope(user.getUserId());
+        }
+
         user.setPassword(SecurityUtils.encryptPassword(user.getPassword()));
-        user.setUpdateBy(getUsername());
+        user.setUpdateBy(SecurityUtils.getUsername());
         return toAjax(userService.resetPwd(user));
     }
 
