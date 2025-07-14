@@ -32,14 +32,33 @@ public class GeometryTypeHandler extends BaseTypeHandler<Geometry> {
     }
 
     private static Geometry toGeometry(String geometryString) {
+        if (geometryString == null || geometryString.trim().isEmpty()) {
+            return null;
+        }
+
         try {
-            // 如果是 WKT 格式，解析为 Geometry
-            return new WKTReader().read(geometryString.split(";")[1]); // 处理掉 SRID 部分
+            // 判断是否包含 SRID
+            String wkt;
+            if (geometryString.toUpperCase().startsWith("SRID=")) {
+                String[] parts = geometryString.split(";");
+                if (parts.length == 2) {
+                    wkt = parts[1];
+                } else {
+                    // 非法格式，记录日志或抛异常
+                    System.err.println("Invalid geometry string with SRID: " + geometryString);
+                    return null;
+                }
+            } else {
+                wkt = geometryString;
+            }
+
+            return new WKTReader().read(wkt);
         } catch (ParseException e) {
-            System.out.println("几何字段解析失败： " + e.getMessage());
+            System.err.println("几何字段解析失败: " + geometryString + "，原因: " + e.getMessage());
             return null;
         }
     }
+
 
     private String toPGobject(Geometry geometry) {
         if (geometry.getSRID() == 0) {

@@ -238,55 +238,74 @@ public class EarthquakeListController {
     @PostMapping("/fromEqList")
     public List<EqList> fromEqList(@RequestBody EqFormDto queryDTO) {
         LambdaQueryWrapper<EqList> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(EqList::getIsDeleted, 0);
 
-        System.out.println("55555555555555"+ queryDTO);
+        System.out.println("55555555555555" + queryDTO);
+
         // 按名称模糊查询
         if (queryDTO.getEarthquakeName() != null && !queryDTO.getEarthquakeName().isEmpty()) {
             queryWrapper.like(EqList::getEarthquakeName, queryDTO.getEarthquakeName());
         }
 
-        // 筛选 occurrence_time，前端传递了 startTime 和 endTime 时使用
-        if (queryDTO.getStartTime() != null && queryDTO.getEndTime() != null) {
-//            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");
-//
-//            // 直接将前端传递的时间字符串解析为 OffsetDateTime（保留时区信息，处理 UTC）
-//            OffsetDateTime startTime = convertToOffsetDateTime(queryDTO.getStartTime());
-//            OffsetDateTime endTime = convertToOffsetDateTime(queryDTO.getEndTime());
+        String startTime = queryDTO.getStartTime();
+        String endTime = queryDTO.getEndTime();
 
+        boolean hasStartTime = startTime != null && !startTime.trim().isEmpty() && !"undefined".equalsIgnoreCase(startTime);
+        boolean hasEndTime = endTime != null && !endTime.trim().isEmpty() && !"undefined".equalsIgnoreCase(endTime);
 
-
-            //做了时区转换，向前一天   eg:31---->30
-//            LocalDateTime startTime = LocalDateTime.parse(queryDTO.getStartTime(), formatter);
-//            LocalDateTime endTime = LocalDateTime.parse(queryDTO.getEndTime(), formatter);
-
-            queryWrapper.between(EqList::getOccurrenceTime,queryDTO.getStartTime() ,queryDTO.getEndTime() );
+        if (hasStartTime && hasEndTime) {
+            queryWrapper.between(EqList::getOccurrenceTime, startTime, endTime);
+        } else if (hasStartTime) {
+            queryWrapper.ge(EqList::getOccurrenceTime, startTime);
+        } else if (hasEndTime) {
+            queryWrapper.le(EqList::getOccurrenceTime, endTime);
         }
 
+
         // 验证并添加震级筛选条件
-        if (isValidNumeric(queryDTO.getStartMagnitude()) && isValidNumeric(queryDTO.getEndMagnitude())) {
+        boolean hasStartMag = isValidNumeric(queryDTO.getStartMagnitude());
+        boolean hasEndMag = isValidNumeric(queryDTO.getEndMagnitude());
+
+        if (hasStartMag && hasEndMag) {
             double startMagnitude = Double.parseDouble(queryDTO.getStartMagnitude());
             double endMagnitude = Double.parseDouble(queryDTO.getEndMagnitude());
             if (startMagnitude > endMagnitude) {
                 throw new IllegalArgumentException("起始震级必须小于等于结束震级");
             }
+            queryWrapper.apply("CAST(magnitude AS NUMERIC) BETWEEN {0} AND {1}", startMagnitude, endMagnitude);
+        } else if (hasStartMag) {
+            double startMagnitude = Double.parseDouble(queryDTO.getStartMagnitude());
             queryWrapper.apply("CAST(magnitude AS NUMERIC) >= {0}", startMagnitude);
+        } else if (hasEndMag) {
+            double endMagnitude = Double.parseDouble(queryDTO.getEndMagnitude());
             queryWrapper.apply("CAST(magnitude AS NUMERIC) <= {0}", endMagnitude);
         }
+
         // 验证并添加深度筛选条件
-        if (isValidNumeric(queryDTO.getStartDepth()) && isValidNumeric(queryDTO.getEndDepth())) {
+        boolean hasStartDepth = isValidNumeric(queryDTO.getStartDepth());
+        boolean hasEndDepth = isValidNumeric(queryDTO.getEndDepth());
+
+        if (hasStartDepth && hasEndDepth) {
             double startDepth = Double.parseDouble(queryDTO.getStartDepth());
             double endDepth = Double.parseDouble(queryDTO.getEndDepth());
             if (startDepth > endDepth) {
                 throw new IllegalArgumentException("起始深度必须小于等于结束深度");
             }
+            queryWrapper.apply("CAST(depth AS NUMERIC) BETWEEN {0} AND {1}", startDepth, endDepth);
+        } else if (hasStartDepth) {
+            double startDepth = Double.parseDouble(queryDTO.getStartDepth());
             queryWrapper.apply("CAST(depth AS NUMERIC) >= {0}", startDepth);
+        } else if (hasEndDepth) {
+            double endDepth = Double.parseDouble(queryDTO.getEndDepth());
             queryWrapper.apply("CAST(depth AS NUMERIC) <= {0}", endDepth);
         }
+
         // 按时间倒序排列
         queryWrapper.orderByDesc(EqList::getOccurrenceTime);
 
         return eqListService.list(queryWrapper);
     }
+
     // 辅助方法，用于检查是否为有效数值
     private boolean isValidNumeric(String value) {
         return value != null && !value.trim().isEmpty() && value.matches("-?\\d+(\\.\\d+)?");
