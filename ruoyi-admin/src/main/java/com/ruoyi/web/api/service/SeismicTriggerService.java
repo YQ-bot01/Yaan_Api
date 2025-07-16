@@ -1213,6 +1213,7 @@ public class SeismicTriggerService {
             paragraph1.setSpacingBefore(0);  // 设置段前间距为0
             paragraph1.setSpacingAfter(0);   // 设置段后间距为0
         }
+//
 
         // 构造文件路径
         String fileName = formattedTime+ eqName + "发生" + eqMagnitude + "级地震（值班信息）.docx";
