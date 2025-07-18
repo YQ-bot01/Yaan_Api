@@ -71,6 +71,53 @@ public class EqListServiceImpl extends ServiceImpl<EqListMapper, EqList> impleme
 
         LambdaQueryWrapper<EqList> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(EqList::getIsDeleted, 0);
+        wrapper.orderByDesc(EqList::getOccurrenceTime);
+
+        List<EqList> eqLists = eqListMapper.selectList(wrapper);
+
+        List<ResultEqListDTO> dtos = new ArrayList<>(); //创建Dto对象
+
+        for (EqList record : eqLists) {
+
+            Geometry geom = record.getGeom();
+            double longitude = geom.getCoordinate().x;
+            double latitude = geom.getCoordinate().y;
+
+            ResultEqListDTO dto = ResultEqListDTO.builder()
+                    .longitude(longitude)
+                    .latitude(latitude)
+                    .depth(record.getDepth())
+                    .eqAddrCode(record.getEqAddrCode())
+                    .source(record.getSource())
+                    .eqType(record.getEqType())
+                    .occurrenceTime(String.valueOf(record.getOccurrenceTime()))
+                    .pac(record.getPac())
+                    .earthquakeFullName(record.getEarthquakeFullName())
+                    .earthquakeName(record.getEarthquakeName())
+                    .eqAddr(record.getEqAddr())
+                    .eqid(record.getEqid())
+                    .eqqueueId(record.getEqqueueId())
+                    .intensity(record.getIntensity())
+                    .magnitude(record.getMagnitude())
+                    .townCode(record.getTownCode())
+                    .type(record.getType())
+                    .build();
+
+            dtos.add(dto);
+        }
+
+        return dtos;
+    }
+    /**
+     * @author: xiaodemos
+     * @date: 2024/12/10 20:54
+     * @description: 返回所有eqlist中的数据
+     * @return: 返回所有eqlist中的真实地震数据
+     */
+    public List<ResultEqListDTO> eqEventGetListZ() {
+
+        LambdaQueryWrapper<EqList> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(EqList::getIsDeleted, 0);
         wrapper.eq(EqList::getEqType, "Z");
         wrapper.orderByDesc(EqList::getOccurrenceTime);
 

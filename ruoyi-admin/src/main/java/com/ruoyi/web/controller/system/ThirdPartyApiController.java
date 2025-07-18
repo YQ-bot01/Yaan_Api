@@ -131,6 +131,19 @@ public class ThirdPartyApiController {
 
         return AjaxResult.success(lists);
     }
+    /**
+     * @author: xiaodemos
+     * @date: 2024/12/10 23:05
+     * @description: 分页查询地震列表数据
+     * @return: 返回eqlist表的真实地震数据
+     */
+    @GetMapping("/eq/listZ")
+    public AjaxResult eqEventGetListZ() {
+
+        List<ResultEqListDTO> lists = eqListService.eqEventGetListZ();
+
+        return AjaxResult.success(lists);
+    }
 
     @GetMapping("/getExcelUploadEqList")
         public List<String> getExcelUploadEqList() {
